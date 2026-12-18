@@ -9,6 +9,7 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 ## 已完成
 
+- ✅ **12-18** OneOS（S25 上跑 iOS 27，建在我們的堆疊上）作者的 PR 帶進工作線，作者保留為對方：crosvm `wip/hackintosh` 快轉到 23a9cad（#28 Samsung `cmdHS` 模式名與 NDK 的 `pidfd_open`、#29 pre-boot 區先拿大頁且 2 MiB THP 以 `pool_avail` 為上限）；fork 挑進 UniXNU#1（native 4K 開機頁表 16→34 頁，guest RAM 上限 7→15 GiB），並把同一修正套到 iPadOS/macOS 27 用的 `xnu-12377` 那份（6bc06a3）；gunyah_host_mod#1 只關 `macOS` 分支的 msm_prime，我們的版本已有同樣的 kCFI 檢查。5566 上新 kernel 與新 crosvm 各開機一次正常（>7 GiB 沒測）
 - ✅ **11-21** vmpkg 打包器（`make-vmpkg.py`）：release 加機型範本打成 App 能匯入的 vmpkg，iPadOS 27（9.7 GB）與 macOS 27（12.4 GB）都在 5566 上從 Mac 建置、打包、上手機、匯入到開機走通（iPad 到鎖定畫面、Mac 到桌面，綁核自動換算、網卡接上、Data 稀疏）；格式也用 App 自己的讀取程式碼驗過（device 28819f5、283f251）→ [細節](todo/vmpkg-pipeline.md)（第 12 節）
 - ✅ **11-21** 2x 縮放補丁不再綁 24A446：board.toml 只寫上限高度（1920），建置時從該版 shared cache 照程式在做的事找出兩條 QuartzCore 指令（認不出就讓建置失敗）；24A446 找到的與原本寫死的逐位元相同，macOS 27、iPadOS 17 的快取也都找對了，5566 上 kernel 套用 2 個（device 051f787）→ [細節](todo/vmpkg-pipeline.md)（第 11 節）
 - ✅ **11-21** UniXNU 的 VM 設定不再寫死：OS 映像與 Data store 變成 VM 自己的磁碟，音效卡、視訊加速、記憶體池、電池（新周邊）都是 App 的設定，`extra_options` 是空的；空白的新磁碟第一次開機自己變成 Data store；App 自動一顆 vCPU 綁一顆核心（`cpu_pin_auto`，vmpkg 匯入時換算成這支手機的核心；XNU guest 不綁核會因 vCPU 被搬動而當掉）；DarwinBoot 在 capacity 相同時不再全標 P；匯入改成稀疏寫出。5566 上 iPadOS 27、macOS 27 都驗過（app 8fca948、ca5db51，device be12c79、3eab5bb，DarwinBoot 7baa221，fork 8789b8d）→ [細節](todo/vmpkg-pipeline.md)（第 10 節）
