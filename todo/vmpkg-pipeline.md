@@ -15,15 +15,15 @@ vmpkg 可以直接 app 匯入使用。流水線過程可以指定 ios/macos 版�
 
 | 倉庫 | 在流水線裡做什麼 | 本機 clone |
 |---|---|---|
-| Droid-VM/UniXNU（UniXNU/UniXNU 的 fork） | 建置系統 `unixnu`、XNU 補丁、OS profile（`profiles/os/*`）、GPU userland 的建置腳本（Turnip、metal2vulkan、Metal plugin），以及下面這些 submodule 的 pin | `orgrepos/UniXNU-m1101` |
-| Droid-VM/UniXNU-droidvm（裝置 repo） | DroidVM 這塊「板子」：根目錄是 iPadOS 17 的 board，`ipados27/` 是 iPadOS 27 與 macOS 27 的 board；板級驅動 `package/`、整條建置 `ipados27/scripts/build-droidvm-all.py`、rig 工具 `tools/rig/` | `UniXNU-droidvm-main` |
-| Droid-VM/DarwinBoot（fork 的 `drivers/DarwinBoot`） | UEFI 載入器：從韌體的 FDT 生成 ADT（RAM、裝置、CPU 叢集、PCIe 主橋） | `orgrepos/DarwinBoot-rebase` |
-| Droid-VM/ArmCpu（`drivers/ArmCpu`） | CPU、中斷控制器、IPI、MSI | `orgrepos/ArmCpu` |
-| Droid-VM/NativeMetal（`drivers/AdrenoMetal`） | Metal plugin：AdrenoMetal 前端加 metal2vulkan 橋 | `orgrepos/NativeMetal-rebase` |
-| Droid-VM/NativeAdreno（GitHub 上叫 Adreno740，`drivers/Adreno740`） | GPU 的 kernel 端（user client、surface、execbuf）；刻意停在 627836d | `orgrepos/NativeAdreno-rebase` |
-| Droid-VM/NativeMobileDisplay（`drivers/GopFramebuffer`） | 顯示：GOP framebuffer 後端 | `orgrepos/NativeMobileDisplay-rebase` |
-| Droid-VM/ownervisor | 除錯 shell：服務管理、ssh、debugserver、libimobiledevice；裝置 repo 的 `feeds.toml` 釘 commit | `orgrepos/ownervisor` |
-| Droid-VM/applebox | Apple 開源指令的多合一執行檔；ownervisor 釘它 | `orgrepos/applebox` |
+| Droid-VM-UniXNU/UniXNU（UniXNU/UniXNU 的 fork） | 建置系統 `unixnu`、XNU 補丁、OS profile（`profiles/os/*`）、GPU userland 的建置腳本（Turnip、metal2vulkan、Metal plugin），以及下面這些 submodule 的 pin | `orgrepos/UniXNU-m1101` |
+| Droid-VM-UniXNU/UniXNU-droidvm（裝置 repo） | DroidVM 這塊「板子」：根目錄是 iPadOS 17 的 board，`ipados27/` 是 iPadOS 27 與 macOS 27 的 board；板級驅動 `package/`、整條建置 `ipados27/scripts/build-droidvm-all.py`、rig 工具 `tools/rig/` | `UniXNU-droidvm-main` |
+| Droid-VM-UniXNU/DarwinBoot（fork 的 `drivers/DarwinBoot`） | UEFI 載入器：從韌體的 FDT 生成 ADT（RAM、裝置、CPU 叢集、PCIe 主橋） | `orgrepos/DarwinBoot-rebase` |
+| Droid-VM-UniXNU/ArmCpu（`drivers/ArmCpu`） | CPU、中斷控制器、IPI、MSI | `orgrepos/ArmCpu` |
+| Droid-VM-UniXNU/NativeMetal（`drivers/AdrenoMetal`） | Metal plugin：AdrenoMetal 前端加 metal2vulkan 橋 | `orgrepos/NativeMetal-rebase` |
+| Droid-VM-UniXNU/NativeAdreno（GitHub 上叫 Adreno740，`drivers/Adreno740`） | GPU 的 kernel 端（user client、surface、execbuf）；刻意停在 627836d | `orgrepos/NativeAdreno-rebase` |
+| Droid-VM-UniXNU/NativeMobileDisplay（`drivers/GopFramebuffer`） | 顯示：GOP framebuffer 後端 | `orgrepos/NativeMobileDisplay-rebase` |
+| Droid-VM-UniXNU/ownervisor | 除錯 shell：服務管理、ssh、debugserver、libimobiledevice；裝置 repo 的 `feeds.toml` 釘 commit | `orgrepos/ownervisor` |
+| Droid-VM-UniXNU/applebox | Apple 開源指令的多合一執行檔；ownervisor 釘它 | `orgrepos/applebox` |
 
 ### 1.2 直接用上游的（UniXNU 組織，fork 的 submodule）
 
@@ -41,9 +41,9 @@ vmpkg 可以直接 app 匯入使用。流水線過程可以指定 ios/macos 版�
 
 ### 1.4 相關、但不在這條流水線裡的
 
-- **Droid-VM/macOS-DroidVM**：另一位貢獻者的 macOS 27 線，有自己的 KC 連結器（`k27/`）與建置腳本，以「釘 commit 加補丁」的方式吃我們的原始碼。
+- **Droid-VM-UniXNU/macOS-DroidVM**：另一位貢獻者的 macOS 27 線，有自己的 KC 連結器（`k27/`）與建置腳本，以「釘 commit 加補丁」的方式吃我們的原始碼。
   我們的 macOS 從 11-14 起改由上面這套流程建；它要不要改吃我們的原始碼，是 [kernel-unify.md](kernel-unify.md) 的第 5 步，要使用者決定。
-- **Droid-VM/gfxbench**：guest 裡用的測試 App（IPA），不進 vmpkg。
+- **Droid-VM-UniXNU/gfxbench**：guest 裡用的測試 App（IPA），不進 vmpkg。
 - **host 端**（vmpkg 跑在它上面，不屬於 guest）：Droid-VM/DroidVM（App，匯入 vmpkg 的就是它）、crosvm、edk2-gunyah（UEFI 韌體），以及
   DroidVM-Prebuilt-Root → DroidVM-Prebuilts（App 第一次執行時解出來的 runtime）。
 

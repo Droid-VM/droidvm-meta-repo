@@ -1,7 +1,7 @@
 # Drivers: Line A (iPadOS 27, built into the kernel) vs Line B (macOS 27, kexts in a kernel collection)
 
 Sources read 2026-11-13. A = UniXNU-droidvm-main @ main 8a645de (`package/`, `ipados27/`), fork
-UniXNU-m1101 @ merge-up-1101 0f7b62a (submodule pins). B = Droid-VM/macOS-DroidVM @ macOS 58359aa.
+UniXNU-m1101 @ merge-up-1101 0f7b62a (submodule pins). B = Droid-VM-UniXNU/macOS-DroidVM @ macOS 58359aa.
 Every row is READ (code or diff read, or a patch dry-run executed in the scratch dir) unless marked TITLE or NOT DETERMINED.
 Line counts are `wc -l` (lines are up to ~130 columns wide).
 

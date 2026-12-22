@@ -106,7 +106,7 @@ guest 的 Metal 由 NativeMetal plugin 交給 metal2vulkan，經 Turnip（virtio
 
 ## 11-16 移到 555b13d5（併入 macOS 線的 GPU 分支）
 
-使用者要「把合併做完」：macOS 線的 GPU 插件（Droid-VM/NativeMetal `macOS`，134 個 commit，含上游 UniXNU/AdrenoMetal 的新堆疊）
+使用者要「把合併做完」：macOS 線的 GPU 插件（Droid-VM-UniXNU/NativeMetal `macOS`，134 個 commit，含上游 UniXNU/AdrenoMetal 的新堆疊）
 建在 555b13d5 上，所以翻譯層一起換基底（2596 個上游 commit）。
 
 **現在的疊層**（fork `scripts/build-adreno-metal-bridge.py`，按套用順序）：555b13d5 → NativeMetal `bridge/patches` 12 個（0040

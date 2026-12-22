@@ -9,6 +9,7 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 ## 已完成
 
+- ✅ **12-23** Apple guest 的 11 個 repo 從 Droid-VM 轉到新組織 **Droid-VM-UniXNU**：UniXNU、UniXNU-droidvm、macOS-DroidVM、DarwinBoot、ArmCpu、NativeMetal、NativeAdreno、NativeMobileDisplay、ownervisor、applebox、gfxbench（舊網址會轉址；不要在 Droid-VM 再建同名 repo，會蓋掉轉址）。crosvm、edk2-gunyah、App、meta 等共用的留在 Droid-VM（fork 8c2b092、device 12b9377 改用新網址）
 - ✅ **12-23** 磁碟匯流排多一個「USB CDROM」（crosvm `--usb-cdrom`）：光碟機改掛 xHCI，全部片子共用 1 個 port，不用 VirtIO 驅動就讀得到；5566 上 UEFI 從它開機、Linux 與 Windows 11 讀出的雜湊都對、WinPE 看得到兩片，掛官方 virtio-win.iso 載入 viostor 後也看得到硬碟。順帶修掉 WinPE 裡整個 USB 都不動（MSI-X 用 32 位元寫入時沒開到；crosvm 8aef8d98c、bedb970d0，app a9468a1b）→ [細節](todo/windows-install.md)
 - ✅ **12-22** xHCI 卡多一個「使用 USB 鍵盤滑鼠」勾選框（crosvm `--usb-input`）：VirtIO 鍵鼠不掛，改由 crosvm 模擬一個 USB 複合裝置，全 VM 只有一組、佔 1 個 port／1 個 slot，各螢幕、VNC 與實體鍵鼠都 mux 進去；5566 上 Windows 11、Linux、UEFI 選單都用內建驅動認到，鍵盤、點按、滾輪、相對滑鼠、大寫燈都驗過。順帶修掉 simplefb 顯示執行緒在結束時 abort、Windows 重開機後 VM 沒回來（crosvm c0d5acce2、ac326faa2，app 97cd146b）→ [細節](todo/windows-install.md)
 - ✅ **12-18** OneOS（S25 上跑 iOS 27，建在我們的堆疊上）作者的 PR 帶進工作線，作者保留為對方：crosvm `wip/hackintosh` 快轉到 23a9cad（#28 Samsung `cmdHS` 模式名與 NDK 的 `pidfd_open`、#29 pre-boot 區先拿大頁且 2 MiB THP 以 `pool_avail` 為上限）；fork 挑進 UniXNU#1（native 4K 開機頁表 16→34 頁，guest RAM 上限 7→15 GiB），並把同一修正套到 iPadOS/macOS 27 用的 `xnu-12377` 那份（6bc06a3）；gunyah_host_mod#1 只關 `macOS` 分支的 msm_prime，我們的版本已有同樣的 kCFI 檢查。5566 上新 kernel 與新 crosvm 各開機一次正常（>7 GiB 沒測）
@@ -22,7 +23,7 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 - ✅ **11-17** host 補合：macOS 線 11-16 之後的 host commit 與 App `dev` 的兩個都收了（crosvm simplefb 省 cache 掃描、edk2 的 PPTT 大小核拓撲與上游 PR #5、GKI 6.6 的 halt_poll 模組、原生顯示依 VM 刷新率要面板模式、iptables 跳轉不重複）；5566 上 iPadOS 27、macOS 27、Ubuntu、Windows 11 都開過，Windows 綁核後工作管理員變成 1 插槽、共用 L2（crosvm c69de01da，edk2 ee11a29，app c361aa6）→ [細節](todo/builds.md)（第 7 節）
 - ✅ **11-16** PCI MSI/MSI-X 改成每個 guest 自己偵測：App 對 Gunyah VM 預設開 crosvm 的 MBI 幀（`--mbi-spis 64`，編輯器可關），5566 上 Linux 的 PCI 裝置全改走 MSI-X、iPadOS／macOS 照常；舊版 edk2 只留 32 KB 給 device tree、開了會在韌體就當掉，App 讀韌體開頭自己不開。5566 的 App 換 r335 與 a7903f0 的韌體（app 505b4a6）→ [細節](todo/pcie-msi.md)
 - ✅ **11-16** 音訊驅動的 ring 越界修好：240 幀的週期不整除 8192 幀的 ring，每 34 個週期有一個讀寫、清除到 ring 後面 832 位元組（macOS 線曾因此 kernel data abort）；跨尾端的週期改走暫存緩衝區分兩段，零時間戳改成每圈都更新。5566 上 macOS（afplay）與 iPadOS（鈴聲試聽）驗過，0 延遲、0 panic（device 3da41ea）
-- ✅ **11-16** macOS 線併完：GPU 插件（Droid-VM/NativeMetal `macOS`，134 個 commit）併入，翻譯層從 624bab39 換到 macOS 線與上游用的 555b13d5，我們 29 個板級補丁 21 個移過去、7 個上游已有、0034 沒帶；macOS 線的 P4 新版、WebKit GPU 行程載入插件、Weather 的雲也收了。5566 上 iPadOS 27 主畫面與 Metal Check 41/42、macOS 27 鎖屏航拍與 Safari 正常（NativeMetal 935c468，fork 6efbb97，device 80b6294）→ [細節](todo/metal2vulkan.md)、[盤點](todo/kernel-unify.md)（第 12 節）
+- ✅ **11-16** macOS 線併完：GPU 插件（Droid-VM-UniXNU/NativeMetal `macOS`，134 個 commit）併入，翻譯層從 624bab39 換到 macOS 線與上游用的 555b13d5，我們 29 個板級補丁 21 個移過去、7 個上游已有、0034 沒帶；macOS 線的 P4 新版、WebKit GPU 行程載入插件、Weather 的雲也收了。5566 上 iPadOS 27 主畫面與 Metal Check 41/42、macOS 27 鎖屏航拍與 Safari 正常（NativeMetal 935c468，fork 6efbb97，device 80b6294）→ [細節](todo/metal2vulkan.md)、[盤點](todo/kernel-unify.md)（第 12 節）
 - ✅ **11-15** macOS 鎖屏的航拍動態桌布又能用硬體播了：合併後 macOS 根本沒開 VideoToolbox host（內建開機參數漏了），補上後還差兩件——WindowServer 原地讀影片平面、不再永久佔住解碼池的 surface（移植 macOS 線的 P4），以及片尾最後一幀卡住時把它 drain 出來。5566 上 4K HEVC 10-bit 一段接一段播（每段 1800 幀、30 fps），走 msm_vidc 直通（device 55b23d7、e7450bc，NativeMetal 43f78ae，fork d48df9c）→ [細節](todo/macos-bringup.md)
 - ✅ **11-15** VPU 編解碼雙後端驗收（5566）：App r334 裝上（兩個後端選項；Ubuntu VM 由 App 的設定產生 `backend=`）。iPadOS 在 mediacodec／msm-vidc／auto 三種設定下全過，含 4K 編解碼、900 幀解碼、600 幀編碼；修了 msm_vidc 編碼器不叫醒 poll（1080p 一次一幀從每幀 20 ms 等待到 6 ms，crosvm 075cf8164）。Linux guest 直通編碼 300/300、46 dB → [細節](todo/builds.md)
 - ✅ **11-15** VPU 編碼也有多後端了：crosvm 編碼器吃 `backend=mediacodec|auto|msm-vidc`，msm_vidc 編碼器（/dev/video33）為第一個直通驅動，App 多一個「編碼後端」選項；guest 不用改。5566 iPadOS 27 `auto` 下 H.264／HEVC 720p～1080p 與奇數尺寸 7 個 session 全走 msm_vidc、每幀都出、PSNR 38–43 dB、池子完整（crosvm ba887a2d3、device 9483b31、app 15b15c9）→ [細節](todo/builds.md)
@@ -198,9 +199,9 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 - ✅ **10-29** 從零建置自動化：`scripts/build-droidvm-all.py`（全新 clone → `out/droidvm/release/`，每步 stamp，reference candidate 自動 build）＋rig `fresh-deploy.sh`（手機上換一台新 VM）
 - ✅ **10-29** 動態 ADT：DarwinBoot 從 firmware FDT 補 RAM、`/arm-io` 裝置（DarwinBoot b2ad902、device 2c9227e…3f3474d 的 `--dynamic`）；接進 `board.toml`，crosvm 裝置變動不必重產 ADT [[droidvm-dynamic-adt]]
 - ✅ **10-29** owner 工具（applebox、ipatool、debugserver、lsdiag）烤進 Data seed，不再開機後 stage
-- ✅ **10-29** applebox 獨立倉庫 Droid-VM/applebox（2307bb9），裝置 repo 以 `feeds.toml` 釘 commit
+- ✅ **10-29** applebox 獨立倉庫 Droid-VM-UniXNU/applebox（2307bb9），裝置 repo 以 `feeds.toml` 釘 commit
 - ✅ **10-29** libimobiledevice 進流程：21 個工具併成一顆 4 MB multicall（`build-droidvm-libimobiledevice.py`），乾淨 clone 從零 17 分鐘
-- ✅ **10-29** ownervisor 獨立成 debug shell 倉庫 Droid-VM/ownervisor（65fc2c7）：一份 `debug-shell.json` 信任紀錄取代六份
+- ✅ **10-29** ownervisor 獨立成 debug shell 倉庫 Droid-VM-UniXNU/ownervisor（65fc2c7）：一份 `debug-shell.json` 信任紀錄取代六份
 - ✅ **10-29** 8 Gen 3 那支刪掉舊 VM、`fresh-deploy.sh` 建新 VM（crosvm d5c13c494）開到主畫面：Metal、en0、電量、virtio-media／snd 正常
 - ✅ **10-29** 推上後乾淨 clone 全流程一次跑完（fork 1c8e709、device 312cb4a，約 16 分鐘；Adreno740 7b61139 補 hostsim 的 `proc_selfpid`）
 - ✅ **10-29** 8 Elite Gen 5（Adreno 840）的 Metal 修好：Data seed 帶的舊 Turnip 不在開機 trust cache，換成已 trust 的 plugin bundle（seed 也換新）[[gpu-8e5-support]]
@@ -585,7 +586,7 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 | Virtualization（display client，連結進 crosvm） | 本 repo 的 `Virtualization/` | `droidvm` → `git push droidvm HEAD:wip/hackintosh`；改完要重建 crosvm |
 | virglrenderer（drm2kgsl） | 本 repo 的 `virglrenderer/` | `droidvm` → `git push droidvm droidvm:wip/hackintosh` |
 | Banners-Turnip（host Turnip） | 本 repo 的 `turnip/banners-turnip`（detached HEAD） | `git push origin <commit>:refs/heads/wip/hackintosh` |
-| fork 的 Droid-VM submodule（AdrenoMetal＝Droid-VM/NativeMetal、Adreno740＝NativeAdreno、GopFramebuffer＝NativeMobileDisplay、DarwinBoot；10-28 起用上游的新目錄名） | fork 的 `drivers/` | `git push droidvm HEAD:wip/hackintosh`；先推 submodule 再推 fork |
+| fork 的 Droid-VM submodule（AdrenoMetal＝Droid-VM-UniXNU/NativeMetal、Adreno740＝NativeAdreno、GopFramebuffer＝NativeMobileDisplay、DarwinBoot；10-28 起用上游的新目錄名） | fork 的 `drivers/` | `git push droidvm HEAD:wip/hackintosh`；先推 submodule 再推 fork |
 | DroidVM app | `DroidVM-display-fix` worktree | `git push origin HEAD:wip/hackintosh` |
 
 2026-10-24 最初交接時的head（歷史；最新commit見文件頂端）：

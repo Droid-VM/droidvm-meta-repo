@@ -1,7 +1,7 @@
 # iPadOS 17 → iPadOS 27（UniXNU guest on DroidVM）
 
 2026-10-29 起。使用者：「我想直接 bump 到 ipados 27」，並要求先確認三支手機在 Gunyah pseudo-unprotected 下的硬體可行性，
-再參考 Droid-VM/macOS-DroidVM（branch `macOS`）的補丁開工。
+再參考 Droid-VM-UniXNU/macOS-DroidVM（branch `macOS`）的補丁開工。
 
 目標：iPadOS 27.0.1（24A446，上游 profile 的 iPad17,3／J820AP，chip 33090）以 arm64e guest 在 DroidVM 上開到桌面，
 功能追平目前的 iPadOS 17.7.11（21H461）guest。iPadOS 17 在整個移植期間保持可 build、可部署（不拆掉舊路）。
@@ -39,7 +39,7 @@ BLRAA/RETAA/LDRAA，EL1 與 EL0 各一輪）。
   seed `--build`；AdrenoMetal 在 arm64e 版把 EDR headroom 鎖在 1（不然 iPadOS 27 會選 'RGhA' 半浮點 framebuffer）。
 - 上游自己的狀態：Sheng（SM8550，原生）iPadOS 26.5.2 到過 launchd、SpringBoard；27 的 GPU addon、seed、display adapter 都有，實機證據不全。
 
-**B. Droid-VM/macOS-DroidVM `macOS`**：同樣 DroidVM crosvm/Gunyah 上把 **macOS 27.0.1（26A434）arm64e、xnu-12377** 開到桌面＋Metal。
+**B. Droid-VM-UniXNU/macOS-DroidVM `macOS`**：同樣 DroidVM crosvm/Gunyah 上把 **macOS 27.0.1（26A434）arm64e、xnu-12377** 開到桌面＋Metal。
 直接可借的（patch 名照該 repo）：
 - xnu-12377：0003 使用者 JOP key（預設 jop pid 1、shared region pager 用行程 key 簽、不對 3P plugin 關 key、遮 PAC 例外位）；
   0004 使用者 VA 寬度（硬體 T0SZ 17，從第一條指令起經一層 L0 shim，pmap 幾何仍 39-bit）；0005 拿掉 kqworkloop 限制；

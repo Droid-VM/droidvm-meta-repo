@@ -27,13 +27,13 @@
 
 | 元件 | 本機 clone（分支） | 推送到 | head（11-13） | 備註 |
 |---|---|---|---|---|
-| UniXNU fork | `UniXNU/orgrepos/UniXNU-m1101`（`merge-up-1101`） | Droid-VM/UniXNU `wip/hackintosh`（11-13 起；舊名 `wip/droidvm` 停在 0f7b62a） | 0f7b62a | 上次合併上游是 11-01（407db1a）；上游 main 之後又多了 282 個 commit |
+| UniXNU fork | `UniXNU/orgrepos/UniXNU-m1101`（`merge-up-1101`） | Droid-VM-UniXNU/UniXNU `wip/hackintosh`（11-13 起；舊名 `wip/droidvm` 停在 0f7b62a） | 0f7b62a | 上次合併上游是 11-01（407db1a）；上游 main 之後又多了 282 個 commit |
 | 裝置 repo | `UniXNU/UniXNU-droidvm-main`（`main`） | `wip/hackintosh` | 見 git | 兩個 board 都在這裡 |
-| AdrenoMetal（Droid-VM/NativeMetal） | `orgrepos/NativeMetal-rebase` | `wip/hackintosh` | 312cde5 | fork 的 pin 相同（11-13 跟上） |
+| AdrenoMetal（Droid-VM-UniXNU/NativeMetal） | `orgrepos/NativeMetal-rebase` | `wip/hackintosh` | 312cde5 | fork 的 pin 相同（11-13 跟上） |
 | DarwinBoot | `orgrepos/DarwinBoot-rebase` | `wip/hackintosh`（11-13 起；舊名 `wip/droidvm-virtio-gpu` 停在 eb4a095） | eb4a095 | fork 的 pin 相同（11-13 跟上，並修了一個問題，見第 4 節） |
 | Adreno740（NativeAdreno） | — | — | pin 627836d | 刻意不跟上游（改寫過的驅動會打壞裝置 repo 的 text patch） |
 | ArmCpu、GopFramebuffer | — | — | 5265ef1、ed08bd4 | pin 與 head 相同 |
-| ownervisor、applebox（除錯 shell） | — | Droid-VM/ownervisor、applebox `main` | c6c8b2a、6e3b471 | 27 的 pin 在 `ipados27/feeds.toml`（11-13 加） |
+| ownervisor、applebox（除錯 shell） | — | Droid-VM-UniXNU/ownervisor、applebox `main` | c6c8b2a、6e3b471 | 27 的 pin 在 `ipados27/feeds.toml`（11-13 加） |
 
 其他本機 clone 是別的工作階段或舊流程留下的，**不是現在的來源**：`UniXNU-droidvm`（`wip/toybox-fold`）、
 `UniXNU-droidvm-audio`（`wip/audio`，有未提交的檔案）、`UniXNU-droidvm-land`（`wip/peripherals`）、`orgrepos/UniXNU`、

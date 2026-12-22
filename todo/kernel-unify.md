@@ -2,7 +2,7 @@
 
 11-13 盤點（使用者要求「盡可能統一成同一套程式碼／邏輯」）。比對對象：我們的 iPadOS 27（fork `patches/xnu-12377` 的
 arm64e 與 OS series 加裝置 repo `ipados27/patches/xnu-12377`，共 97 個補丁；驅動在 `package/`）、另一位開發者的 macOS 27
-（`Droid-VM/macOS-DroidVM` 的 `macOS` 分支 58359aa：50 個補丁、`overlay/kext/`、對我們原始碼的補丁系列），以及上游 UniXNU
+（`Droid-VM-UniXNU/macOS-DroidVM` 的 `macOS` 分支 58359aa：50 個補丁、`overlay/kext/`、對我們原始碼的補丁系列），以及上游 UniXNU
 的 macOS profile（`profiles/os/macos-27.3-26C5035r`，49 個補丁）。這邊沒有 macOS VM，所有 macOS 端的判斷都只來自讀碼。
 
 逐補丁、逐驅動的原始比對筆記（由比對工具產出，每條標了證據等級 R＝讀過 diff、H＝只讀標頭與檔案清單、T＝只看標題）：
@@ -96,7 +96,7 @@ UniXNU-droidvm     patches/xnu-12377/series      板級共用：vCPU park、time
 | 2 | fork 的 arch series 跟上上游：`native-at-par-sync`、較新的 `native-4k-shared-region-slide` 與 `native-pac-keys`；加 0017 與 0044 | I | ✅ 11-13 原始碼（fork 365ff09：par-sync、shared-region-slide、0017、0044、0039；`native-pac-keys` 的上游版本沒收，見第 9 節）；iPadOS 開機測試待做 |
 | 3 | kext 專用的區塊進 `package/`（音訊 0001、視訊 0001、顯示 0001）：沒定義 `DROIDVM_NATIVE_KEXT` 時無作用 | I= | ✅ 音訊、視訊（device 0596720、2f75613）；顯示 0001 未收 |
 | 4 | 把 macOS 線的通用驅動補丁收進 `main`：音訊 0002、0003、0005；視訊 0002–0005、0007、0009–0013；pl030-rtc。兩種中斷屬性名都接受；視訊 0008 不收。**收完之後 iPadOS guest 才能用 msm_vidc 直通後端** | I | ✅ 11-13 音訊、視訊全收（0008 改成開機參數 `droidvm-vt-thin-us`，預設關），兩種中斷屬性名、沒有就輪詢（device 2cd4c8e、a229647）；5566 開機與 MediaCodec 編解碼通過；msm_vidc 直通還沒解出畫面（第 9 節）；pl030-rtc、顯示 0002–0004 未收 |
-| 5 | macOS 線把釘的 commit 推到 `main`：它的音訊、視訊補丁縮到只剩 0008，NativeAdreno、DroidVMGpu、DarwinBoot 的補丁消失 | M | 🟡 11-15 音訊、視訊：Droid-VM/macOS-DroidVM `wip/hackintosh` b5d09e0（不動它的 main），AUDIO_REF／VT_REF → d325d0f，patches/droidvm-audio、droidvm-video 全拿掉（每個不是原樣反向套得上，就是 11-13 改寫收進的），0008 改成開機參數 `droidvm-vt-thin-us=31000`，腳本在淺 clone 缺 commit 時自己 fetch；只驗到補丁層級與匯出檔案，它的 k27 建置這邊跑不了。顯示（59ec0a8：0001、0002 套得上，0003、0004 沒收）與 GPU（bf7fc44＋patches/droidvm-gpu）未動；它 b29557d 的游標（`0002-virtio-gpu-cursor-queue.patch` 與 DroidVMDisplay 的游標平面）11-15 收進我們的 transport 與 macOS 顯示（device 683a9cd），它下次跟上時那個補丁可以拿掉 |
+| 5 | macOS 線把釘的 commit 推到 `main`：它的音訊、視訊補丁縮到只剩 0008，NativeAdreno、DroidVMGpu、DarwinBoot 的補丁消失 | M | 🟡 11-15 音訊、視訊：Droid-VM-UniXNU/macOS-DroidVM `wip/hackintosh` b5d09e0（不動它的 main），AUDIO_REF／VT_REF → d325d0f，patches/droidvm-audio、droidvm-video 全拿掉（每個不是原樣反向套得上，就是 11-13 改寫收進的），0008 改成開機參數 `droidvm-vt-thin-us=31000`，腳本在淺 clone 缺 commit 時自己 fetch；只驗到補丁層級與匯出檔案，它的 k27 建置這邊跑不了。顯示（59ec0a8：0001、0002 套得上，0003、0004 沒收）與 GPU（bf7fc44＋patches/droidvm-gpu）未動；它 b29557d 的游標（`0002-virtio-gpu-cursor-queue.patch` 與 DroidVMDisplay 的游標平面）11-15 收進我們的 transport 與 macOS 顯示（device 683a9cd），它下次跟上時那個補丁可以拿掉 |
 | 6 | 編譯器 workaround 移進共用層（由 `__has_builtin` 等 guard 保護，Xcode clang 下無作用） | I= | ✅ 11-13 原始碼（fork a2b713f）；Xcode 下目標檔是否不變待 Mac 建置確認 |
 | 7 | 給 macOS kernel 我們的 host 安全組：16-bit ASID、vCPU park、啟動 flush、pmap sync flush 等 | M | ✅ 11-14 結構上已有：macOS kernel 走同一份 board 共用 series（`non-apple-vcpu-park`、`-vcpu-start-flush`、`-idle-wfi`、`-sigp-recover`、`zzx-pmap-sync-flush` 等），16-bit ASID 來自共用的 BCM2837.h（`HAS_16BIT_ASID`）；iPadOS 專屬的只剩 GPU 沙箱與 text fixup 等 5 個（ipados.series）；macOS 在 5566 開到桌面沒有 host 看門狗事件 |
 | 8 | macOS 的補丁系列改疊在共用層上：前兩個大補丁化進 arch series，16 個 macOS 專屬的改用 `XNU_TARGET_OS_OSX` guard 放進 macOS series，12 個診斷的進診斷 series | I=、M | ✅ 11-13 原始碼（fork 0b98053、554c181、a6970da；device 782c974、f60ffc2），沒有編譯過 |
@@ -307,7 +307,7 @@ monitor 與 busy scan、late probe 本身、上面兩個轉接層。
 | 範圍 | 結果 |
 |---|---|
 | host：crosvm、virglrenderer、gunyah_host_mod、edk2-gunyah、mesa、gfxstream | 當時都在 `wip/hackintosh`（gfxstream 同一個 commit）。macOS 線 11-16 之後又推了 crosvm 1 個、edk2 7 個、gunyah_host_mod 1 個、預編譯模組 2 個，11-17 補合，見 [builds.md](builds.md) 第 7 節「11-17 補合」 |
-| GPU 插件（Droid-VM/NativeMetal） | `macOS` 分支併入 `wip/hackintosh`（935c468），翻譯層換到 555b13d5，我們的板級補丁移過去（fork 6efbb97）；細節與沒帶的 0034 見 [metal2vulkan.md](metal2vulkan.md)「11-16 移到 555b13d5」 |
+| GPU 插件（Droid-VM-UniXNU/NativeMetal） | `macOS` 分支併入 `wip/hackintosh`（935c468），翻譯層換到 555b13d5，我們的板級補丁移過去（fork 6efbb97）；細節與沒帶的 0034 見 [metal2vulkan.md](metal2vulkan.md)「11-16 移到 555b13d5」 |
 | P4 | 改成 macOS 線現行的寫法、折進原始碼：WindowServer 的每個合成 surface 只在 commit 到 GPU 完成之間算使用中；`METAL2VULKAN_YCBCR_PLANES_ONLY`（WindowServer 與 WallpaperAerialsExtension）下 4:2:0 surface（500、505、540、543）原地讀，其他超過 1 Mpx 的 YCbCr 在 macOS 拒收；XR10 在 macOS 只對 WindowServer 隱藏。都只在 macOS 生效 |
 | macOS-DroidVM 的 kernel 端 | `gpu-bundles-sandbox-map` 收進 `macos.series`（WebKit 的 GPU 行程拿得到插件）；Weather 的雲改用我們已有的 `owner-hide-vmm=Weather`（macOS 內建開機參數）；KC 保留 driverkit.serial 是 board.toml 早有的（device 80b6294） |
 | macOS-DroidVM 本身 | `wip/hackintosh` 併入它 `macOS` 分支之後的 11 個 commit（f7d070f）；它的 NativeMetal 仍釘它自己的版本 |

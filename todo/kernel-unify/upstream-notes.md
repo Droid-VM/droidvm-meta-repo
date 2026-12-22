@@ -180,7 +180,7 @@ Counts: 25 rendered (same or idea), 2 empty, 23 not rendered = 50.
 
 ## 5. Drivers and packaging upstream
 
-- No DroidVM macOS board upstream. devices.toml: `droidvm` (Droid-VM/UniXNU-droidvm, format 1, iPadOS 17, revision 77bb46b),
+- No DroidVM macOS board upstream. devices.toml: `droidvm` (Droid-VM-UniXNU/UniXNU-droidvm, format 1, iPadOS 17, revision 77bb46b),
   two forks of it; macOS profile users: `piano-lenzhang` (macos-27.3, record_state "missing"), sheng through `os_overrides`
   (docs/porting/macos.md names the sheng board file), older 26.5 ports (`sheng-mataht`, `sheng-doubleloves`, `sheng-macos`).
 - Drivers stay built into the kernel on macOS (docs/porting/macos.md step 6: per-build class fixtures
@@ -189,7 +189,7 @@ Counts: 25 rendered (same or idea), 2 empty, 23 not rendered = 50.
   starts prelinked kernels. Its driver integration path is built-in XNU drivers"; kext bundles need a loader "revision 2" that
   DarwinBoot does not ship.
 - Single APFS container: tried and reverted within a day. 51d1c56 (11-13) "feat(macos): build APFS containers with native tools"
-  added `macos-native-apfs-container.patch` ("Native APFS container boot, adapted from Droid-VM/macOS-DroidVM 9db2f6f...", 177
+  added `macos-native-apfs-container.patch` ("Native APFS container boot, adapted from Droid-VM-UniXNU/macOS-DroidVM 9db2f6f...", 177
   lines, `#if XNU_TARGET_OS_OSX` branches in bsd_init.c and `native_owner_cache_prepare`, trust by
   `csr_check(CSR_ALLOW_UNAUTHENTICATED_ROOT)` + `native_ram_block_root_device`), `[userdata] layout = "apfs-container"`,
   `XNU_SOURCE_STORAGE_CONTAINER`, `scripts/make-macos-disk.py`, `macos_container.py`, and removed the 14 union/Data patches.
