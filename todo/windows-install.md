@@ -19,26 +19,49 @@
   Linux 7.0（受保護 VM，走 swiotlb）三個 evdev 裝置，座標與音量鍵正確。edk2 的開機選單與 UEFI Shell 可以用它打字。
 - **限制**：絕對座標只有一組，多螢幕時不分是哪個螢幕點的，Windows 會對到主螢幕，其他螢幕要用滑鼠模式。鍵盤一次最多 6 個一般鍵
   （boot 鍵盤的格式）。
-- 沒試過：真正的 Windows 安裝程式（WinPE，手邊沒有 ISO）、VNC 匯出的螢幕（來源有接，沒實測）、多螢幕。
+- 沒試過：VNC 匯出的螢幕（來源有接，沒實測）、多螢幕、外接的實體鍵鼠。WinPE 見下一節：12-23 修掉 MSI-X 之前是不會動的。
 
 **同時修掉**：Windows 重開機後 VM 有時沒回來。simplefb 顯示執行緒沒人停，`exit()` 期間鎖到已銷毀的 mutex 而 abort，結束碼變成當機，
 daemon 就不重開。改成結束前先停它（crosvm ac326faa2）；修正前 2 次重開有 1 次沒回來，修正後連續 4 次都回來。安裝過程會重開好幾次。
 
+## 已完成：USB 光碟機（12-23）
+
+- **為什麼**：原本的光碟是 virtio-scsi。韌體有驅動，所以安裝 ISO 能開機、能進安裝畫面（boot.wim 整個載進記憶體），但進去之後 ISO 和
+  驅動 ISO 都看不到。WinPE 26100 實測：`list disk` 是空的，USB 光碟兩片都在。
+- **App**：磁碟的匯流排選「USB CDROM」（`disks[].bus = USB_CDROM`）。選 .iso 仍預設 CDROM。沒有 xHCI 卡時存檔會擋下來；從別處來的設定
+  沒有 xHCI 就退回 VirtIO 光碟。QEMU 後端用 `usb-storage`（沒實測）。
+- **crosvm**：`--usb-cdrom PATH[,lock=BOOL]`，最多 16 片，是同一個 USB 裝置（high speed、Bulk-Only）的不同 LUN，佔 1 個 port、1 個 slot。
+  `devices/src/usb/backend/storage_backend/`：`bulk_only.rs` 是傳輸順序，`cdrom.rs` 是光碟命令（依大小當 CD 或 DVD，可退片、可載回），
+  映像由自己的執行緒讀，不卡住同一個事件迴圈上的鍵鼠。沒有 swiotlb 的受保護 VM 沒有 USB，改給 virtio-scsi 光碟。
+- **驗證（5566）**：
+  - UEFI 從 Alpine 3.25 ARM64 的 ISO 開機，guest 讀回整片的 SHA-256 與官方相同；退片、載回、使用中鎖住都對。
+  - Windows 11：`D:`、`E:` 兩片，複製 412 MB 雜湊相同，約 196 MB/s。Linux 每次請求只有 120 KB：螢幕亮 102 MB/s、螢幕關（CPU 384 MHz）50 MB/s。
+    改成 SuperSpeed 請求會變大（實測 1 MB 請求 845 MB/s），目前不需要。
+  - WinPE（這台 Windows 的 WinRE，10.0.26100.1）：兩片都看得到，USB 鍵鼠可用。
+- **開機順序**：韌體會先試可開機的 USB 光碟，再試硬碟。
+
+**同時修掉：WinPE 裡 USB 全都不動**。WinPE 用一次 32 位元寫入（連同能力 id）打開 MSI-X，crosvm 只收「offset 2、長度 2」的寫法，所以 xHCI 的
+中斷沒開，USB 裝置一個都不出現；一般的 Windows 與 Linux 是 16 位元寫入，看不出來。crosvm 8aef8d98c。12-22 版的 USB 鍵鼠在安裝程式裡因此
+是不會動的。
+
+## 官方驅動可以直接用（12-23 實測）
+
+Fedora 的 `virtio-win-0.1.302`（`viostor/w11/ARM64`，簽章者 Microsoft Windows Hardware Compatibility Publisher）在 WinPE 裡 `drvload` 成功，
+看得到 40 GB 的 virtio-blk 硬碟，寫檔也成功（只核對大小）。VM 是 `--protected-vm-pseudo-unprotected`。所以在這種 VM 上安裝不必用我們自己改過、
+測試簽章的 viostor。真正受保護的 VM（要走 rdmapool）沒試，應該還是要我們的版本。
+ISO 留在 5566 的 `/storage/emulated/0/DroidVM/virtio-win-0.1.302.iso`。
+
 ## 還缺什麼
 
-1. **安裝媒體**。crosvm 能給的磁碟是 virtio-blk、virtio-scsi（App 的光碟就是這個）、pmem，WinPE 沒有 VirtIO 驅動。韌體讀得到 ISO，但進了
-   安裝程式後 ISO 與驅動 ISO 應該都看不到，「載入驅動程式」也就沒有地方可以載。
-   建議：在同一個 xHCI 上模擬 USB 大量儲存裝置（Bulk-Only，唯讀光碟）。一個裝置兩個 LUN 放安裝 ISO 與驅動 ISO，只佔一個 port；
-   edk2-gunyah 已帶 `UsbMassStorageDxe`，Windows 有 usbstor／cdrom。SCSI 命令可以沿用 crosvm `devices/src/virtio/scsi/` 的，
-   傳輸與取消的寫法沿用 `hid_backend/`。
-   另一條是 NVMe（目的磁碟也不用驅動），要做的東西多得多。
-2. **目的磁碟的驅動**：安裝時從驅動 ISO 載 viostor，之後才看得到 virtio-blk 磁碟。
-3. **驅動簽章**：現在的 Windows VM 開著測試模式。安裝環境預設不收測試簽章的驅動，要用正式簽章的 viostor，或改安裝映像的開機設定。
-   還沒查哪些現成的 ARM64 驅動有正式簽章。
-4. **Windows 11 的硬體檢查**：TPM 2.0 與 Secure Boot。VM 現在沒有，繞過檢查或用 LTSC 的作法沒試。
+1. **用官方 ARM64 安裝 ISO 從頭裝一次**：手機和主機上都沒有這個 ISO（主機上的是 x64），等使用者提供。預期流程：安裝 ISO 與 virtio-win.iso 都掛
+   USB CDROM、勾 USB 鍵鼠、硬碟用 VIRTIO；選硬碟時從 `viostor\w11\ARM64` 載入驅動。
+2. **Windows 11 的硬體檢查**：TPM 2.0 與 Secure Boot，VM 沒有。安裝時 `Shift+F10` 寫 `HKLM\System\Setup\LabConfig` 的 `BypassTPMCheck`、
+   `BypassSecureBootCheck`（`win11-arm64-image-builder` 的 autounattend 就是這樣做），或把 autounattend.xml 放在驅動光碟的根目錄。都還沒試。
+3. **裝好之後**：官方 virtio-win 沒有音效、共享記憶體池與關機橋接（viosnd、rdmapool、pvmpower 是我們的），要用到仍得裝測試簽章的驅動。
+   官方 NetKVM、vioinput 在我們的 VM 上沒試過。
 
 ## 建置備註
 
 共用主機沒有 swap，`2_build_crosvm.sh` 在 ninja（3.9 GB）與 rustc（6 GB）同時在的時候被 OOM 砍掉兩次。改法：
 `prebuilts/build-tools/linux-x86/bin/ninja -f out/combined-aosp_arm64.ninja -t commands crosvm_device_only` 取出命令，自己依序跑
-devices → arch → aarch64 → crosvm → strip，尖峰少約 4 GB。
+devices → arch → aarch64 → crosvm → strip，尖峰少約 4 GB。可用記憶體不到 8 GB 時 devices 這步仍會被砍，先停掉自己的 Gradle daemon。
