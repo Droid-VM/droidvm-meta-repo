@@ -1,6 +1,6 @@
 # iPadOS on DroidVM（UniXNU guest）：開發進度與交接
 
-更新：2026-11-21。目標：讓 iPadOS 在手機（Snapdragon 8 Gen 3／8 Elite Gen 5、Gunyah）上的 DroidVM 裡能日常使用。
+更新：2026-12-22。目標：讓 iPadOS 在手機（Snapdragon 8 Gen 3／8 Elite Gen 5、Gunyah）上的 DroidVM 裡能日常使用。
 App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A446，iPad17,3／iPad Pro 13" M5，arm64e）**；
 原本的 iPadOS 17.7.11（21H461，iPad7,1）10-29 之後沒有再建置。兩條線、建置樹與機型的盤點見 [todo/builds.md](todo/builds.md)。
 
@@ -9,6 +9,7 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 ## 已完成
 
+- ✅ **12-22** xHCI 卡多一個「使用 USB 鍵盤滑鼠」勾選框（crosvm `--usb-input`）：VirtIO 鍵鼠不掛，改由 crosvm 模擬一個 USB 複合裝置，全 VM 只有一組、佔 1 個 port／1 個 slot，各螢幕、VNC 與實體鍵鼠都 mux 進去；5566 上 Windows 11、Linux、UEFI 選單都用內建驅動認到，鍵盤、點按、滾輪、相對滑鼠、大寫燈都驗過。順帶修掉 simplefb 顯示執行緒在結束時 abort、Windows 重開機後 VM 沒回來（crosvm c0d5acce2、ac326faa2，app 97cd146b）→ [細節](todo/windows-install.md)
 - ✅ **12-18** OneOS（S25 上跑 iOS 27，建在我們的堆疊上）作者的 PR 帶進工作線，作者保留為對方：crosvm `wip/hackintosh` 快轉到 23a9cad（#28 Samsung `cmdHS` 模式名與 NDK 的 `pidfd_open`、#29 pre-boot 區先拿大頁且 2 MiB THP 以 `pool_avail` 為上限）；fork 挑進 UniXNU#1（native 4K 開機頁表 16→34 頁，guest RAM 上限 7→15 GiB），並把同一修正套到 iPadOS/macOS 27 用的 `xnu-12377` 那份（6bc06a3）；gunyah_host_mod#1 只關 `macOS` 分支的 msm_prime，我們的版本已有同樣的 kCFI 檢查。5566 上新 kernel 與新 crosvm 各開機一次正常（>7 GiB 沒測）
 - ✅ **11-21** vmpkg 打包器（`make-vmpkg.py`）：release 加機型範本打成 App 能匯入的 vmpkg，iPadOS 27（9.7 GB）與 macOS 27（12.4 GB）都在 5566 上從 Mac 建置、打包、上手機、匯入到開機走通（iPad 到鎖定畫面、Mac 到桌面，綁核自動換算、網卡接上、Data 稀疏）；格式也用 App 自己的讀取程式碼驗過（device 28819f5、283f251）→ [細節](todo/vmpkg-pipeline.md)（第 12 節）
 - ✅ **11-21** 2x 縮放補丁不再綁 24A446：board.toml 只寫上限高度（1920），建置時從該版 shared cache 照程式在做的事找出兩條 QuartzCore 指令（認不出就讓建置失敗）；24A446 找到的與原本寫死的逐位元相同，macOS 27、iPadOS 17 的快取也都找對了，5566 上 kernel 套用 2 個（device 051f787）→ [細節](todo/vmpkg-pipeline.md)（第 11 節）
@@ -234,6 +235,10 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 ## 未解／待查
 
+- ⬜ **12-22** 用官方 ISO 在手機上直接裝 Windows（不走 vmpkg）：鍵鼠有了，還缺安裝媒體——crosvm 的磁碟與光碟都是 VirtIO，
+  安裝程式沒有驅動就看不到 ISO 與驅動 ISO。建議下一步是在同一個 xHCI 上模擬 USB 光碟（一個裝置兩個 LUN：安裝 ISO＋驅動 ISO），
+  韌體與 Windows 都有內建驅動。另外要處理驅動簽章（現在的 Windows VM 開著測試模式）與 Windows 11 的 TPM／Secure Boot 檢查。
+  → [細節](todo/windows-install.md)
 - ⬜ **11-16** PCIe／MSI 後續：Windows 拿得到 MSI 幀但驅動仍走 INTx（原因未查）；App payload 裡的 edk2 還是舊的（5566 手動換了，11-17 換成 ee11a29；
   5567／5568 沒動，舊韌體下 App 自動不開）。macOS：USB 裝置直通沒實測（手機上沒插裝置），USB2 埠上電讀到 PORTSC 0；網卡在 PCI
   時解鎖卡過一次（11-18 再試 5 次都正常）；我們的驅動兩種傳輸都行了（Data 卷在全 PCI 時晚 3.5 秒的原因沒查）。iPadOS 自寫 PCIe 主橋未開始。
@@ -772,4 +777,4 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 - 裝置 repo `tools/rig/README.md`：rig 工具與變數
 - 裝置 repo `board.toml`：開機參數；每一項都有註解說明為什麼要加
 - 各 repo 的 commit message：每個修正的根因都寫在 commit 裡，這是最完整的歷史
-- `todo/`：未解／待辦項目的完整細節，依主題分檔（`metal2vulkan.md`、`webgpu-webgl.md`、`audio-media.md`、`input-sensors.md`、`apps-system.md`、`phones-rigs.md`、`console-ui.md`、`builds.md`、`kernel-unify.md`）
+- `todo/`：未解／待辦項目的完整細節，依主題分檔（`metal2vulkan.md`、`webgpu-webgl.md`、`audio-media.md`、`input-sensors.md`、`apps-system.md`、`phones-rigs.md`、`console-ui.md`、`windows-install.md`、`builds.md`、`kernel-unify.md`）
