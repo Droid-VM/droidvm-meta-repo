@@ -1,6 +1,6 @@
 # iPadOS on DroidVM（UniXNU guest）：開發進度與交接
 
-更新：2026-12-22。目標：讓 iPadOS 在手機（Snapdragon 8 Gen 3／8 Elite Gen 5、Gunyah）上的 DroidVM 裡能日常使用。
+更新：2026-12-23。目標：讓 iPadOS 在手機（Snapdragon 8 Gen 3／8 Elite Gen 5、Gunyah）上的 DroidVM 裡能日常使用。
 App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A446，iPad17,3／iPad Pro 13" M5，arm64e）**；
 原本的 iPadOS 17.7.11（21H461，iPad7,1）10-29 之後沒有再建置。兩條線、建置樹與機型的盤點見 [todo/builds.md](todo/builds.md)。
 
@@ -9,6 +9,7 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 ## 已完成
 
+- ✅ **12-23** VM 核心接受上游 NativeMetal 用的 NativeAdreno 介面（開啟類型 0x4147），翻成現有 msm 命令走 drm2kgsl，host 不改（device 6853897、fork 15fda40、NativeAdreno 09957ab）：5566 上用我們的 Turnip 驗過，MetalCheck 與預設路徑同為 41/42，整個系統走它開機、操作 8 分鐘零拒絕；真正的 NativeMetal 還沒跑 → [細節](todo/native-adreno-abi.md)
 - ✅ **12-23** Apple guest 的 11 個 repo 從 Droid-VM 轉到新組織 **Droid-VM-UniXNU**：UniXNU、UniXNU-droidvm、macOS-DroidVM、DarwinBoot、ArmCpu、NativeMetal、NativeAdreno、NativeMobileDisplay、ownervisor、applebox、gfxbench（舊網址會轉址；不要在 Droid-VM 再建同名 repo，會蓋掉轉址）。crosvm、edk2-gunyah、App、meta 等共用的留在 Droid-VM（fork 8c2b092、device 12b9377 改用新網址）
 - ✅ **12-23** 磁碟匯流排多一個「USB CDROM」（crosvm `--usb-cdrom`）：光碟機改掛 xHCI，全部片子共用 1 個 port，不用 VirtIO 驅動就讀得到；5566 上 UEFI 從它開機、Linux 與 Windows 11 讀出的雜湊都對、WinPE 看得到兩片，掛官方 virtio-win.iso 載入 viostor 後也看得到硬碟。順帶修掉 WinPE 裡整個 USB 都不動（MSI-X 用 32 位元寫入時沒開到；crosvm 8aef8d98c、bedb970d0，app a9468a1b）→ [細節](todo/windows-install.md)
 - ✅ **12-22** xHCI 卡多一個「使用 USB 鍵盤滑鼠」勾選框（crosvm `--usb-input`）：VirtIO 鍵鼠不掛，改由 crosvm 模擬一個 USB 複合裝置，全 VM 只有一組、佔 1 個 port／1 個 slot，各螢幕、VNC 與實體鍵鼠都 mux 進去；5566 上 Windows 11、Linux、UEFI 選單都用內建驅動認到，鍵盤、點按、滾輪、相對滑鼠、大寫燈都驗過。順帶修掉 simplefb 顯示執行緒在結束時 abort、Windows 重開機後 VM 沒回來（crosvm c0d5acce2、ac326faa2，app 97cd146b）→ [細節](todo/windows-install.md)
@@ -237,6 +238,15 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 ## 未解／待查
 
+- ⬜ **12-23** 在 5567（Adreno 750）用上游 NativeMetal 實跑 0x4147：main 只認 740／750，5566 的 840 不行；要先問使用者能不能動 5567
+  → [細節](todo/native-adreno-abi.md)
+- ⬜ **12-23** metal2vulkan 載入時卡死：`wait_for_room` 與 lowering 執行緒同時睡著，GFXBench driver2 8 次卡 3 次，舊核心也一樣
+  → [細節](todo/native-adreno-abi.md)
+- ⬜ **12-23** AegirPoster 桌布在 GPU client 多時 abort（Turnip 0x4149 後端的 BoMap 判定位址超出範圍），推測是同行程兩個 instance 共用靜態狀態
+  → [細節](todo/native-adreno-abi.md)
+- ⬜ **12-23** Mac 的 Xcode 更新到 27.3 後缺 Metal Toolchain，MetalCheck 與外掛沒辦法重建（核心可以）；要裝
+  `xcodebuild -downloadComponent MetalToolchain`
+- ⬜ **12-23** MetalCheck 第 30 項在對齊回答 64 時應改成 SKIP，現在會擋掉 `--benchmark` 與 `--stress-seconds`
 - ⬜ **12-22** 用官方 ISO 在手機上直接裝 Windows（不走 vmpkg）：USB 鍵鼠與 USB 光碟機都有了，官方 virtio-win 的 viostor 在 WinPE 裡載得進去、
   看得到硬碟，不必處理簽章。還沒做的是用官方 ARM64 安裝 ISO 從頭裝一次（手邊沒有這個 ISO），以及安裝程式的 TPM／Secure Boot 檢查
   （LabConfig 或驅動光碟裡放 autounattend.xml）。→ [細節](todo/windows-install.md)
