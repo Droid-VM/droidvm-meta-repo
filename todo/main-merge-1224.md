@@ -8,14 +8,16 @@
 | Repo | 狀態 |
 |---|---|
 | virglrenderer 9dfeacc0、Virtualization 62bda328c、gunyah_host_mod 54c0cc0、mesa 176effd8700、guest-additions 4a9faa2 | 已併、已推 |
-| crosvm ecd68666d | 已併、本地 commit，未推 |
-| edk2-gunyah f5e93c7 ＋ 47ac8dc | 已併、本地 commit，未推 |
+| crosvm ecd68666d、edk2-gunyah f5e93c7 ＋ 47ac8dc | 已併、已推 |
 
 5566 上用同一組合併版驗過：
 
 - iPadOS 27：開機、畫面、網路正常；MetalCheck 41/42（第 30 項是已知的）；Aztec 26.7 fps（原本約 27.3）；VPU 解碼 H.264 254 fps、HEVC 350 fps。
 - Ubuntu 26.04（受保護 VM）：開機；USB 鍵盤逐鍵正確；USB 光碟整片 837 MB 的 SHA-256 與手機上的檔案相同；vkmark 2785。
-- Windows 11：開到桌面，約 70 秒後手機沒有回應，見下。
+- Windows 11：開到桌面，工作管理員正常，跑 12 分鐘以上，從裡面正常關機。
+
+測 Windows 時手機「失聯」11 分鐘（19:21–19:32）是連線問題，不是手機：rig 用的位址是遠端站點的轉送點，ping 不到的是它；手機沒重開、log 沒斷。
+下次失聯先等，並看回來後的 `uptime`，不要當成 host 當機。
 
 ### 主線韌體的缺陷：受保護 VM 找不到開機裝置
 
@@ -29,14 +31,6 @@ PciHostBridgeDxe 要加同一段位址時衝突而斷言失敗，結果一個 PC
 - 新的 crosvm 一定要配同時期的韌體：舊韌體會把第二個 64 位元 PCI 視窗當成唯一一個，一樣找不到裝置。App 兩個一起更新。
 - 韌體一定要用 `-DPCI_CAM_MODE=FALSE` 編（`3_build_edk2.sh` 就是），直接跑 `build.sh` 編出來的一樣開不了機。
 - 查的方法：`EDK2_TARGET=DEBUG ./build.sh -DPCI_CAM_MODE=FALSE`，訊息在 VM 的序列埠。
-
-## 5566 沒有回應
-
-12-24 19:20:16 啟動 Windows 11 VM，19:21 桌面正常，19:21:26 起 adb 與 ping 都不通，8 分鐘後仍沒回來（正常重開機約 1 分鐘）。
-手機當時已開機 39 天。當下送了 Ctrl+Shift+Esc 給 Windows，準備關機。
-
-- Windows 這台沒綁核、沒有 GPU，合併帶進的 CPPC、BAR4 畫面等新路徑都不會走到；從程式碼看不出是合併造成的，也還不能排除。
-- 手機回來後先存 `/sys/fs/pstore`，再決定要不要用舊 crosvm 對照（備份 `usr/bin/crosvm.bak-1c676eb1`、韌體 `edk2-gunyah.fd.bak-premerge1224`）。
 
 ## 開機凍住（手機開機時間）
 

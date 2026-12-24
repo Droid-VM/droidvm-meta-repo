@@ -9,7 +9,7 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 ## 已完成
 
-- ✅ **12-24** Droid-VM 的 host repo 都併入 `droidvm` 主線（virglrenderer、Virtualization、gunyah_host_mod、mesa、guest-additions 已推；crosvm、edk2 在本地等驗完）；途中修掉主線韌體的一個缺陷：受保護 VM 用 PCI 顯示卡時開不了機（edk2 47ac8dc）→ [細節](todo/main-merge-1224.md)
+- ✅ **12-24** Droid-VM 的 host repo 都併入 `droidvm` 主線並推送，5566 上 iPadOS 27、Ubuntu、Windows 11 用同一組驗過；途中修掉主線韌體的一個缺陷：受保護 VM 用 PCI 顯示卡時開不了機（edk2 47ac8dc）→ [細節](todo/main-merge-1224.md)
 - ✅ **12-24** USB 鍵盤滑鼠與 USB 光碟機移植到 App 主線的 C++ daemon、webui 與 App（三個本地分支 `wip/usb-input-cdrom`，測試全過，還沒送 PR）→ [細節](todo/main-merge-1224.md#usb-功能移植到主線)
 - ✅ **12-24** App：停 VM 時 daemon 偶爾整個中止，修好了（同一個序列埠描述子被關兩次；App 31f67d29，還沒裝到手機）
 - ✅ **12-23** VM 核心接受上游 NativeMetal 用的 NativeAdreno 介面（開啟類型 0x4147），翻成現有 msm 命令走 drm2kgsl，host 不改（device 6853897、fork 15fda40、NativeAdreno 09957ab）：5566 上用我們的 Turnip 驗過，MetalCheck 與預設路徑同為 41/42，整個系統走它開機、操作 8 分鐘零拒絕；真正的 NativeMetal 還沒跑 → [細節](todo/native-adreno-abi.md)
@@ -241,8 +241,6 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 ## 未解／待查
 
-- ⬜ **12-24** 5566 在 Windows VM 開機約 70 秒後整支沒有回應（adb、ping 都不通），要人去看手機。合併後的 crosvm 與韌體因此先不推；
-  iPadOS、Linux 用同一組跑過都正常，Windows 開到了桌面。先看當機紀錄再決定。→ [細節](todo/main-merge-1224.md#5566-沒有回應)
 - ⬜ **12-24** iPad 開機時有機率整個凍住：手機開機滿 24.9 到 49.7 天之間才會，XNU 叫醒被節流執行緒的計時器把毫秒差轉成 32 位元整數時溢位。
   修正在 device a932c08（未推），5566 開過 1 次正常，還要多開幾次。→ [細節](todo/main-merge-1224.md#開機凍住手機開機時間)
 - ⬜ **12-24** iPad 開機後約 5 分鐘 App 打不開：三個 KaleidoscopePoster 各吃 513 MB，記憶體壓力殺掉 lsd，lsd 之後約每 30 秒死一次，自己會好。
