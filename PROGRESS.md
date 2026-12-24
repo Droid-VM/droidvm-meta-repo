@@ -9,9 +9,11 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 ## 已完成
 
+- ✅ **12-24** Metal App 偶爾載入時卡死，找到並修好（metal2vulkan 0043，fork dba7561，5566 已部署）：別的執行緒讀 `currentAllocatedSize` 等統計時會清空編碼器的佇列，卻沒叫醒正在等空位的編碼執行緒；重現測試從 3 次全卡變成 2,867 個 pass 不卡，也排除了 guest 的鎖 → [細節](todo/metal2vulkan.md#12-24-編碼執行緒等空位時沒人叫醒)
+- ✅ **12-24** iPad 開機後整個凍住修好（device a932c08）：手機開機滿 24.9 到 49.7 天時，XNU 叫醒被節流執行緒的計時器溢位；5566 在第 39 天用新核心開 4 次都正常 → [細節](todo/main-merge-1224.md#開機凍住手機開機時間)
 - ✅ **12-24** Droid-VM 的 host repo 都併入 `droidvm` 主線並推送，5566 上 iPadOS 27、Ubuntu、Windows 11 用同一組驗過；途中修掉主線韌體的一個缺陷：受保護 VM 用 PCI 顯示卡時開不了機（edk2 47ac8dc）→ [細節](todo/main-merge-1224.md)
 - ✅ **12-24** USB 鍵盤滑鼠與 USB 光碟機移植到 App 主線的 C++ daemon、webui 與 App（三個本地分支 `wip/usb-input-cdrom`，測試全過，還沒送 PR）→ [細節](todo/main-merge-1224.md#usb-功能移植到主線)
-- ✅ **12-24** App：停 VM 時 daemon 偶爾整個中止，修好了（同一個序列埠描述子被關兩次；App 31f67d29，還沒裝到手機）
+- ✅ **12-24** App：停 VM 時 daemon 偶爾整個中止，修好了（同一個序列埠描述子被關兩次；App 31f67d29，已推，還沒裝到手機）
 - ✅ **12-23** VM 核心接受上游 NativeMetal 用的 NativeAdreno 介面（開啟類型 0x4147），翻成現有 msm 命令走 drm2kgsl，host 不改（device 6853897、fork 15fda40、NativeAdreno 09957ab）：5566 上用我們的 Turnip 驗過，MetalCheck 與預設路徑同為 41/42，整個系統走它開機、操作 8 分鐘零拒絕；真正的 NativeMetal 還沒跑 → [細節](todo/native-adreno-abi.md)
 - ✅ **12-23** Apple guest 的 11 個 repo 從 Droid-VM 轉到新組織 **Droid-VM-UniXNU**：UniXNU、UniXNU-droidvm、macOS-DroidVM、DarwinBoot、ArmCpu、NativeMetal、NativeAdreno、NativeMobileDisplay、ownervisor、applebox、gfxbench（舊網址會轉址；不要在 Droid-VM 再建同名 repo，會蓋掉轉址）。crosvm、edk2-gunyah、App、meta 等共用的留在 Droid-VM（fork 8c2b092、device 12b9377 改用新網址）
 - ✅ **12-23** 磁碟匯流排多一個「USB CDROM」（crosvm `--usb-cdrom`）：光碟機改掛 xHCI，全部片子共用 1 個 port，不用 VirtIO 驅動就讀得到；5566 上 UEFI 從它開機、Linux 與 Windows 11 讀出的雜湊都對、WinPE 看得到兩片，掛官方 virtio-win.iso 載入 viostor 後也看得到硬碟。順帶修掉 WinPE 裡整個 USB 都不動（MSI-X 用 32 位元寫入時沒開到；crosvm 8aef8d98c、bedb970d0，app a9468a1b）→ [細節](todo/windows-install.md)
@@ -241,17 +243,13 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 ## 未解／待查
 
-- ⬜ **12-24** iPad 開機時有機率整個凍住：手機開機滿 24.9 到 49.7 天之間才會，XNU 叫醒被節流執行緒的計時器把毫秒差轉成 32 位元整數時溢位。
-  修正在 device a932c08（未推），5566 開過 1 次正常，還要多開幾次。→ [細節](todo/main-merge-1224.md#開機凍住手機開機時間)
 - ⬜ **12-24** iPad 開機後約 5 分鐘 App 打不開：三個 KaleidoscopePoster 各吃 513 MB，記憶體壓力殺掉 lsd，lsd 之後約每 30 秒死一次，自己會好。
   12-22 的舊核心也有。誰在殺 lsd 沒查到。→ [細節](todo/main-merge-1224.md#lsd-反覆重啟)
 - ⬜ **12-23** 在 5567（Adreno 750）用上游 NativeMetal 實跑 0x4147：main 只認 740／750，5566 的 840 不行；要先問使用者能不能動 5567
   → [細節](todo/native-adreno-abi.md)
-- ⬜ **12-23** metal2vulkan 載入時卡死：GFXBench driver2 新核心第 5 次又卡，與 I/O 節流的溢位無關。條件變數的計數顯示卡住後沒人再發過喚醒，
-  懷疑 guest 的 mutex 互斥或記憶體可見性偶爾失效（未證實），`gfxprobe cvstress` 寫好等手機驗。→ [細節](todo/native-adreno-abi.md)
 - ⬜ **12-23** AegirPoster 桌布在 GPU client 多時 abort（Turnip 0x4149 後端的 BoMap 判定位址超出範圍），推測是同行程兩個 instance 共用靜態狀態
   → [細節](todo/native-adreno-abi.md)
-- ⬜ **12-23** Mac 的 Xcode 27.3 缺 Metal Toolchain，MetalCheck 與我們的外掛沒辦法重建（核心可以；上游 NativeMetal 不需要它，iOS 27 版已建好）；
+- ⬜ **12-23** Mac 的 Xcode 27.3 缺 Metal Toolchain，MetalCheck 沒辦法重建，`build-droidvm-all.py` 的 `tools` 步驟因此會失敗（核心、外掛與其他工具可以個別建）；
   要裝 `xcodebuild -downloadComponent MetalToolchain`
 - ⬜ **12-23** MetalCheck 第 30 項在對齊回答 64 時應改成 SKIP，現在會擋掉 `--benchmark` 與 `--stress-seconds`
 - ⬜ **12-22** 用官方 ISO 在手機上直接裝 Windows（不走 vmpkg）：USB 鍵鼠與 USB 光碟機都有了，官方 virtio-win 的 viostor 在 WinPE 裡載得進去、

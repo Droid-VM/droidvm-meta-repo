@@ -12,7 +12,7 @@ guest 的 Metal 由 NativeMetal plugin 交給 metal2vulkan，經 Turnip（virtio
   上游改寫過歷史：624bab39 不在任何分支上，development 上的對應是 `99a4604fb`（主旨、日期相同，約 700 行原始碼不同）；
   11-03 之後的 commit 雜湊不再變。
 - 第一層：AdrenoMetal bridge patch 0001–0024（UniXNU 上游的，C ABI、stage trace、QoS、診斷開關等）。
-- 第二層：board patch 0011–0038（我們的，fork `patches/metal2vulkan/`，清單與每個的說明在 `scripts/build-adreno-metal-bridge.py`）。
+- 第二層：board patch 0011–0043（我們的，fork `patches/metal2vulkan/`，清單與每個的說明在 `scripts/build-adreno-metal-bridge.py`）。
 - 上游 commit 用手工回移植（`bp.sh`：`git apply -3` 後去掉計數器、測試、我們沒有的 draw_again／live dispatch）：
   0032 帶了 26 個，0035 是 ce204a121。
 - 建置只套樹裡還沒套的 patch；要換掉 Mac 上已套的 patch，先在 `.cache/gpu-reference/metal2vulkan` 裡 `git apply -R` 舊的。
@@ -428,3 +428,25 @@ ringbuffer 搶佔；修正前是 3/32、1/40、6/80、3/55、6/52。
 - 拿高通原廠驅動在同一顆 GPU 上跑類似 pass 的指令流對照（Android 端可抓）。
 - 回報上游 Mesa（a8xx GMEM、多附件、局部 scissor）。
 
+## 12-24 編碼執行緒等空位時沒人叫醒
+
+症狀：GFXBench `metal_driver2` 載入時 8 次卡 3 次，Aztec 也會。App 執行緒停在 `render/deferral.rs` 的 `wait_for_room`，
+`metal2vulkan-lowering` 在等工作，條件變數的計數顯示開始等待之後沒有人再發過喚醒。
+
+成因：編碼執行緒把呼叫每 32 個一批交給 lowering 執行緒，有 16 批還沒被拿走就睡著等空位。別的執行緒讀裝置統計時
+（`Device::work_counts`，也就是 App 的 `[MTLDevice currentAllocatedSize]`、外掛自己的定時報告，以及 no-copy buffer 的 detach／rebind）
+會用 `lower_all` 在自己的執行緒上把所有編碼器的批次做完、清空，但沒有通知條件變數。lowering 執行緒醒來時已沒有批次，也不會通知，
+編碼執行緒就一直睡。所有用 Metal 的行程都可能遇到，不只 GFXBench。
+
+修正：fork dba7561，`patches/metal2vulkan/0043-a-drain-wakes-the-encoder-that-waits-for-room.patch`，清空後 `notify_all`。
+上游 development 已重寫，沒有這段程式碼，不用回報。
+
+驗證（5566，device 53e6563 的 gfxprobe）：
+
+- `gfxprobe drainrace 秒數 [DRAW 數 [讀取執行緒數]]`：一條執行緒編碼、另一條讀 `currentAllocatedSize`。舊外掛 3 次都在約 0.3 秒內卡死，
+  沒有讀取執行緒時不卡；新外掛 70 秒、2,867 個 pass、18 萬次讀取都沒卡。
+- GFXBench `metal_driver2` 連跑 8 次都沒卡（之前 8 次卡 3 次）。那時手機過熱，大核上限只有 1.0 GHz，fps 從 5.3 掉到 3.3，不能跟平常比；
+  同樣降頻下 drainrace 不加讀取執行緒的吞吐是 786 個 pass，舊外掛 768，沒有變慢。
+- `gfxprobe cvstress 組數 秒數`：同一套交接只用 pthread，約 1,900 萬次等空位，沒有遺失喚醒、mutex 沒壞，排除 guest 的鎖。
+
+Mac 的 Xcode 12-21 升到 27.3 後 SDK 換了名字，Turnip 的建置目錄還指著 27.2，全部找不到標頭檔；`build-turnip-darwin.py` 現在會自己重做目錄（fork 12f1eb3）。
