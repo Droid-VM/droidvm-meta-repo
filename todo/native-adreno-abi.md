@@ -49,7 +49,10 @@ host（crosvm、drm2kgsl）完全不改。
 
 ## 還沒做
 
-- **真正的 NativeMetal**：main 只認 Adreno 740／750，要在 5567（750）上跑，還沒動 5567。
+- **真正的 NativeMetal**：main 只認 Adreno 740／750，要在 5567（750）上跑，要先問使用者。12-24 使用者說「如果 native 性能更好就直接切換」。
+  iOS 27 版已建好，不需要 Metal Toolchain：Mac `/Volumes/DATA/UniXNU/native-upstream/UniXNU/build/native-metal-plugin-ios27/NativeAdrenoMetal.bundle`
+  （UniXNU 6a8a363 釘的 NativeMetal 7b8620c；main 的 349bfcf 多了 iOS 沙盒下 shader 快取的修正）。比效能用它的 `tools/nm-gpubench`、MetalCheck、GFXBench。
+  已知缺的：沒有 tessellation、沒有 display hold 與 IOSurface 同步。
 - 上游外掛沒有我們的 display hold 與 IOSurface ticket：合成器的 swap 會退回「等所有行程的 GPU 工作」，IOSurfaceLock 不會等 GPU。
 - Aztec 剩下的約 8% 差距沒查；固定工作量看不出差，先放著。
 - 沒接 status page（`STAT`）、記憶體壓力旗標只看最後一次配置有沒有成功。
@@ -61,6 +64,10 @@ host（crosvm、drm2kgsl）完全不改。
 - **metal2vulkan 載入時卡死**：App 執行緒停在 `render/deferral.rs` 的 `wait_for_room`，而 `metal2vulkan-lowering` 執行緒在等工作，兩邊同一時刻睡著，像是漏了喚醒。
   GFXBench `metal_driver2` 走預設路徑 8 次卡 3 次，12-18 的舊核心也是 8 次卡 3 次；Aztec 也會。程式碼看不出漏洞，要查是 metal2vulkan、Rust std 的
   condvar，還是 guest 核心的 ulock。重現：rig 跑 `gfx-suite.sh metal_driver2` 幾次；卡住時 `spindump PID 1 10 -file F`，再用外掛的 dSYM `atos`。
+  12-24 在新核心上第 5 次又卡，現場查了：App 等的條件變數 L=0x4042a00、S=U=0x4042900，lowering 等的 L=0xbe00、S=U=0xbd00，
+  也就是開始等待之後沒有任何人發過喚醒，不是核心把喚醒弄丟。worker 其實已把批次全拿走（每批兩次 `notify_all`），照程式碼不可能發生，
+  除非 guest 裡 mutex 的互斥或記憶體可見性偶爾失效（未證實；locationd 的卡死也可能是同一件事）。
+  `gfxprobe cvstress 組數 秒數`（device repo，未提交）用純 pthread 重做同一套交接，不碰 Metal，用來證實或排除；Mac 上已編好，還沒在手機上跑。
 - **AegirPoster（桌布）abort**：log 是 Turnip 的 `dwv: method 3 failed: 0xe00002c2` 接 `device refused: OutOfMemory`，走預設路徑，核心沒有拒絕，
   所以是使用者空間判定位址超出範圍。推測（未驗證）：同一行程同時開兩個 Vulkan instance，靜態的 `dwv` 被第二條連線蓋掉，兩者的位址區段不同。
 - **MetalCheck 第 30 項**：最小對齊是 64 時應該 SKIP 而不是 FAIL；它一敗，`--benchmark` 與 `--stress-seconds` 都不會跑。
