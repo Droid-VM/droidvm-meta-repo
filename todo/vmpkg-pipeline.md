@@ -19,7 +19,7 @@ vmpkg 可以直接 app 匯入使用。流水線過程可以指定 ios/macos 版�
 | Droid-VM-UniXNU/UniXNU-droidvm（裝置 repo） | DroidVM 這塊「板子」：根目錄是 iPadOS 17 的 board，`ipados27/` 是 iPadOS 27 與 macOS 27 的 board；板級驅動 `package/`、整條建置 `ipados27/scripts/build-droidvm-all.py`、rig 工具 `tools/rig/` | `UniXNU-droidvm-main` |
 | Droid-VM-UniXNU/DarwinBoot（fork 的 `drivers/DarwinBoot`） | UEFI 載入器：從韌體的 FDT 生成 ADT（RAM、裝置、CPU 叢集、PCIe 主橋） | `orgrepos/DarwinBoot-rebase` |
 | Droid-VM-UniXNU/ArmCpu（`drivers/ArmCpu`） | CPU、中斷控制器、IPI、MSI | `orgrepos/ArmCpu` |
-| Droid-VM-UniXNU/NativeMetal（`drivers/AdrenoMetal`） | Metal plugin：AdrenoMetal 前端加 metal2vulkan 橋 | `orgrepos/NativeMetal-rebase` |
+| Droid-VM-UniXNU/AdrenoMetal（`drivers/AdrenoMetal`，12-25 前叫 NativeMetal） | Metal plugin：AdrenoMetal 前端加 metal2vulkan 橋 | `orgrepos/NativeMetal-rebase` |
 | Droid-VM-UniXNU/NativeAdreno（GitHub 上叫 Adreno740，`drivers/Adreno740`） | GPU 的 kernel 端（user client、surface、execbuf）；刻意停在 627836d | `orgrepos/NativeAdreno-rebase` |
 | Droid-VM-UniXNU/NativeMobileDisplay（`drivers/GopFramebuffer`） | 顯示：GOP framebuffer 後端 | `orgrepos/NativeMobileDisplay-rebase` |
 | Droid-VM-UniXNU/ownervisor | 除錯 shell：服務管理、ssh、debugserver、libimobiledevice；裝置 repo 的 `feeds.toml` 釘 commit | `orgrepos/ownervisor` |

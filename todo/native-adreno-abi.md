@@ -49,13 +49,7 @@ host（crosvm、drm2kgsl）完全不改。
 
 ## 還沒做
 
-- **真正的 NativeMetal**：main 只認 Adreno 740／750，要在 5567（750）上跑。使用者 12-24 說「如果 native 性能更好就直接切換」，12-25 同意在 5567 測。
-  - 已備好（Mac）：上游 main 13fdbea（內容等於 349bfcf）的 iOS 27 版 `native-upstream/UniXNU/build/native-metal-plugin-ios27`，前一版 7b8620c 在旁邊；
-    兩個 cdhash 都在 generation 的信任記錄（`trust/native-metal-20261225.json`），換外掛不必重建核心。
-    5567 用的 release 在 `gpumerge` 的 board output（乾淨、chip id 是 5567 的；5566 那份另存 `release-5566-1224`）。rig：`droidvm-5567-nm`。
-  - **卡在大頁**：5567 的池在 App 裡停用（`pool_want=0`，存在 KernelSU 模組的 settings.prop），手機又開了 43 天，`acquire` 收到 1125／2560 頁就停。
-    12-25 已還原設定。要重開手機，開機後先設 `pool_want=2560` 再收，測完設回 0。
-  - 比效能用它的 `tools/nm-gpubench`、MetalCheck、GFXBench。已知缺的：沒有 tessellation、沒有 display hold 與 IOSurface 同步。
+- **真正的 NativeMetal**：12-25 起在 [native-metal.md](native-metal.md)（fork、750／830／840、實測）。5567 已重開、部署了有這層的核心，大頁夠了。
 - 上游外掛沒有我們的 display hold 與 IOSurface ticket：合成器的 swap 會退回「等所有行程的 GPU 工作」，IOSurfaceLock 不會等 GPU。
 - Aztec 剩下的約 8% 差距沒查；固定工作量看不出差，先放著。
 - 沒接 status page（`STAT`）、記憶體壓力旗標只看最後一次配置有沒有成功。

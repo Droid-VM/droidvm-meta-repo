@@ -245,8 +245,9 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 - ⬜ **12-24** iPad 開機後約 5 分鐘 App 打不開：三個 KaleidoscopePoster 各吃 513 MB，記憶體壓力殺掉 lsd，lsd 之後約每 30 秒死一次，自己會好。
   12-22 的舊核心也有。誰在殺 lsd 沒查到。→ [細節](todo/main-merge-1224.md#lsd-反覆重啟)
-- ⬜ **12-23** 在 5567（Adreno 750）用上游 NativeMetal 實跑 0x4147：main 只認 740／750，5566 的 840 不行；要先問使用者能不能動 5567
-  → [細節](todo/native-adreno-abi.md)
+- ⬜ **12-25** NativeMetal 一份外掛跑 750／830／840（fork `Droid-VM-UniXNU/NativeMetal`，舊的同名 repo 改名 AdrenoMetal）：840 支援寫好、本機測試全過、
+  iPadOS 27 版編好了，還沒在手機上跑。接著在 5566（840）與 5567（750）實測，並跟 metal2vulkan 比；更快而且畫面對就換過去。5568（830）等使用者說可以。
+  → [細節](todo/native-metal.md)
 - ⬜ **12-23** AegirPoster 桌布在 GPU client 多時 abort（Turnip 0x4149 後端的 BoMap 判定位址超出範圍），推測是同行程兩個 instance 共用靜態狀態
   → [細節](todo/native-adreno-abi.md)
 - ⬜ **12-23** Mac 的 Xcode 27.3 缺 Metal Toolchain，MetalCheck 沒辦法重建，`build-droidvm-all.py` 的 `tools` 步驟因此會失敗（核心、外掛與其他工具可以個別建）；
@@ -601,7 +602,7 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 | Virtualization（display client，連結進 crosvm） | 本 repo 的 `Virtualization/` | `droidvm` → `git push droidvm HEAD:wip/hackintosh`；改完要重建 crosvm |
 | virglrenderer（drm2kgsl） | 本 repo 的 `virglrenderer/` | `droidvm` → `git push droidvm droidvm:wip/hackintosh` |
 | Banners-Turnip（host Turnip） | 本 repo 的 `turnip/banners-turnip`（detached HEAD） | `git push origin <commit>:refs/heads/wip/hackintosh` |
-| fork 的 Droid-VM submodule（AdrenoMetal＝Droid-VM-UniXNU/NativeMetal、Adreno740＝NativeAdreno、GopFramebuffer＝NativeMobileDisplay、DarwinBoot；10-28 起用上游的新目錄名） | fork 的 `drivers/` | `git push droidvm HEAD:wip/hackintosh`；先推 submodule 再推 fork |
+| fork 的 Droid-VM submodule（AdrenoMetal＝Droid-VM-UniXNU/AdrenoMetal、Adreno740＝NativeAdreno、GopFramebuffer＝NativeMobileDisplay、DarwinBoot；10-28 起用上游的新目錄名） | fork 的 `drivers/` | `git push droidvm HEAD:wip/hackintosh`；先推 submodule 再推 fork |
 | DroidVM app | `DroidVM-display-fix` worktree | `git push origin HEAD:wip/hackintosh` |
 
 2026-10-24 最初交接時的head（歷史；最新commit見文件頂端）：

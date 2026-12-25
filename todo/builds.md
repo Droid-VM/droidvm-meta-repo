@@ -29,7 +29,7 @@
 |---|---|---|---|---|
 | UniXNU fork | `UniXNU/orgrepos/UniXNU-m1101`（`merge-up-1101`） | Droid-VM-UniXNU/UniXNU `wip/hackintosh`（11-13 起；舊名 `wip/droidvm` 停在 0f7b62a） | 0f7b62a | 上次合併上游是 11-01（407db1a）；上游 main 之後又多了 282 個 commit |
 | 裝置 repo | `UniXNU/UniXNU-droidvm-main`（`main`） | `wip/hackintosh` | 見 git | 兩個 board 都在這裡 |
-| AdrenoMetal（Droid-VM-UniXNU/NativeMetal） | `orgrepos/NativeMetal-rebase` | `wip/hackintosh` | 312cde5 | fork 的 pin 相同（11-13 跟上） |
+| AdrenoMetal（Droid-VM-UniXNU/AdrenoMetal，12-25 前叫 NativeMetal） | `orgrepos/NativeMetal-rebase` | `wip/hackintosh` | 312cde5 | fork 的 pin 相同（11-13 跟上） |
 | DarwinBoot | `orgrepos/DarwinBoot-rebase` | `wip/hackintosh`（11-13 起；舊名 `wip/droidvm-virtio-gpu` 停在 eb4a095） | eb4a095 | fork 的 pin 相同（11-13 跟上，並修了一個問題，見第 4 節） |
 | Adreno740（NativeAdreno） | — | — | pin 627836d | 刻意不跟上游（改寫過的驅動會打壞裝置 repo 的 text patch） |
 | ArmCpu、GopFramebuffer | — | — | 5265ef1、ed08bd4 | pin 與 head 相同 |
@@ -47,7 +47,7 @@
 | `gpumerge/` | **現在實際在用的樹**（11-16 起）：iPadOS 27 與 macOS 27 都在這裡建，5566、5567 最新的 release 也在這裡 | 同上，`build-droidvm-all.py`；IPSW 用它自己的 `out/ipsw/` |
 | `generations/24A446-2EE158B3/` | 現有 27 VM 用的那份 Data seed（volume UUID 2EE158B3…）、它的紀錄、Data 裡現有程式的信任紀錄（`trust/*.json`） | 現有 VM 的每次建置都讀它。在 guest 裡另外裝了 App，要把它的信任紀錄放進 `trust/` |
 | （已刪）`fresh27/`、`fresh2/`、`fresh3/`、`fresh4/`、`ipados27-dev/` | 舊的 27 手動樹、17 的三次試跑、實驗樹 | 12-25 使用者同意後刪除；沒進 git 的修改備份在本機 `UniXNU/mac-trees-backup-20261225/` |
-| `fresh/`、`orgrepos/`、`audio/` | 17 的樹（最後建置 10-29）、21H461 的 IPSW 快取 | 不動 |
+| （已刪）`fresh/`、`orgrepos/`、`audio/`、`droidvm-images/`、`UniXNU-droidvm/` | 17 的樹、21H461 的 IPSW | 12-25 使用者決定不回 17，刪除；commit 都在本機 clone 或 GitHub，沒進 git 的修改在 `UniXNU/mac-trees-backup-20261225/` |
 
 ### rig 與手機
 
@@ -141,8 +141,7 @@ Data seed 的紀錄把 OS 映像檔名寫成 `lsdiag`（變數被迴圈蓋掉，
 ### 5.1 一條主線，一條凍結
 
 - **主線＝iPadOS 27（iPad17,3，24A446）。** 開發、測試、之後要給人用的版本都只有它。
-- **17 凍結，不再維護。** 在 fork 和裝置 repo 給 10-29 最後驗過的那組 commit 打 tag，Mac 留 `fresh/` 當成品，
-  文件寫明「17 停在這裡」。理由：
+- **17 停了（12-25 使用者決定），Mac 上的樹已刪。** 要回到 17 得從 git 重建，21H461 的 IPSW 要重新下載。理由：
   - 我們手上能跑 DroidVM 的三支手機都有 PAC，沒有「只能跑 17」的機器。
   - 27 上 arm64（非 arm64e）的程式也能跑（裝置 repo 8ea1e33、d85806a），17 沒有獨有的相容性。
   - 記憶體需求一樣：5567 的 27 VM 是 5120 MB、1024×1366 @1x，跟 17 的設定相同（池子不夠那次 4608 MB 也開過）。
@@ -200,9 +199,8 @@ iPad 之內的兩個小選項，都還沒驗：
 ### 5.4 清理（刪東西，要使用者點頭）
 
 - Mac：12-25 刪了 `fresh27/`、`fresh2/`、`fresh3/`、`fresh4/`、`ipados27-dev/`（檔案大多是 APFS 複本，`du` 的數字比實際釋放的大很多）。
-  還沒刪、等使用者決定：17 的全部樹（`fresh/`、`orgrepos/`、`audio/`、`droidvm-images/`、`UniXNU-droidvm/`，約 78 GB；`audio/` 連到 `orgrepos/`，
-  要刪就一起刪，GFXBench 的原始碼與建置在 `orgrepos/`）、`vmpkg/`（22 GB，11-21 做的，沒有開機凍結修正）、`/Volumes/DATA/scratch`（24 GB，`dsc24A446` 要留）。
-  `audio/` 有未提交的檔案，刪之前先備份。
+  同一天使用者再同意刪 17 的全部樹、`vmpkg/`，`/Volumes/DATA/scratch` 只留 iPadOS 27 的逆向資料（`dsc24A446`、`re-vpu`、`va27`、`qc27`、`mg27`、`cfscan.py`）
+  和 GFXBench 安裝檔（`gfxipa/gfx.ipa`；原始碼在 GitHub `Droid-VM-UniXNU/gfxbench`）。DATA 可用空間 282 → 496 GB。
 - 手機 5566：17 的 VM 目錄（27 的韌體檔在裡面，不能整個刪）、27 目錄裡 11-02 的舊 Data 備份與兩個舊開機碟、
   11-13 測試用新 VM 的目錄 `DroidVM/UniXNU27fresh`（3.4 GB；VM 已從 daemon 移除）。
 - 本機：舊 rig 與舊 clone 先不動（`UniXNU-droidvm-audio` 有未提交、未追蹤的檔案，不是這個工作階段的）。
