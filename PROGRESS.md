@@ -1,6 +1,6 @@
 # iPadOS on DroidVM（UniXNU guest）：開發進度與交接
 
-更新：2026-12-25。目標：讓 iPadOS 在手機（Snapdragon 8 Gen 3／8 Elite Gen 5、Gunyah）上的 DroidVM 裡能日常使用。
+更新：2026-12-26。目標：讓 iPadOS 在手機（Snapdragon 8 Gen 3／8 Elite Gen 5、Gunyah）上的 DroidVM 裡能日常使用。
 App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A446，iPad17,3／iPad Pro 13" M5，arm64e）**；
 原本的 iPadOS 17.7.11（21H461，iPad7,1）10-29 之後沒有再建置。兩條線、建置樹與機型的盤點見 [todo/builds.md](todo/builds.md)。
 
@@ -9,6 +9,9 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 ## 已完成
 
+- ✅ **12-26** NativeMetal 補上 tessellation（fork 3196338，MetalCheck 第 50 項）：Car Chase 在 840 上 80.8 fps、750 上 67.5 fps（metal2vulkan 50–55／約 8）
+- ✅ **12-26** NativeMetal 補上延伸範圍 10 位元格式 XR10（fork 2257e88，MetalCheck 第 51 項）：天文桌布不再當掉
+- ✅ **12-26** NativeMetal 的 indirect command buffer 補齊（fork 433b99f，MetalCheck 第 52 項）：compute 命令、著色器設 pipeline／buffer、GPU 決定執行範圍
 - ✅ **12-26** 5566（840）與 5567（750）的系統圖形外掛換成 NativeMetal，一份外掛兩台共用：750 的 Aztec 15→86 fps，840 的介面一樣順或更順而且少約三分之一 CPU，WebGPU 小行星約快 10 倍（metal2vulkan 留著可退回）
 - ✅ **12-26** IOSurfaceLock 重新會等 GPU（11-14 拆 kext 後失效，device 35b3641）；MetalCheck 第 49 項專測
 - ✅ **12-25** Mac 的 Metal Toolchain 裝好；MetalCheck 第 30 項改成 SKIP（device 6e173ce）
@@ -248,8 +251,8 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 - ⬜ **12-24** iPad 開機後約 5 分鐘 App 打不開：三個 KaleidoscopePoster 各吃 513 MB，記憶體壓力殺掉 lsd，lsd 之後約每 30 秒死一次，自己會好。
   12-22 的舊核心也有。誰在殺 lsd 沒查到。→ [細節](todo/main-merge-1224.md#lsd-反覆重啟)
-- ⬜ **12-26** NativeMetal 後續：830（5568）等使用者說可以再上；沒有 tessellation（Car Chase 跑不了，metal2vulkan 可以）；XR10 格式沒做（天文桌布 AegirPoster 會當）；
-  indirect command buffer 有缺口；guest `logd` 卡死看過一次沒查。→ [細節](todo/native-metal.md#還缺的)
+- ⬜ **12-26** NativeMetal 後續：830（5568）等使用者說可以再上；WebGPU 小行星還能再快；guest `logd` 卡死只看過一次，
+  再發生時先跑 rig 的 `logd-state.py` 再重開；下次重建核心時帶進「fence 逾時」計數的修正（之前看到的是誤報）。→ [細節](todo/native-metal.md#還缺的)
 - ⬜ **12-26** WebGPU 小行星跑約 4 分鐘後 Device lost：WebKit 自己漏記憶體（Mac 用 Apple 驅動也一樣），我們這邊沒有要修的；要不要回報給 WebKit 由使用者決定。
   → [細節](todo/webgpu-webgl.md)
 - ⬜ **12-23** AegirPoster 桌布在 GPU client 多時 abort（Turnip 0x4149 後端的 BoMap 判定位址超出範圍），推測是同行程兩個 instance 共用靜態狀態

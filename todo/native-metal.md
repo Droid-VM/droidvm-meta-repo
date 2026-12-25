@@ -69,7 +69,7 @@ Safari 的 WebGPU 走 NativeMetal 需要三樣東西，都在 fork 裡：
 - 整數函式 `addsat`、`mulhi`、`max3` 等（MetalCheck 第 45 項）：WebKit 每個 indexed draw 前的索引檢查用 `addsat`，缺了就整個畫布黑掉。
 - **indirect command buffer**（fork b9a643e，MetalCheck 第 47 項）：WebKit 的 render bundle 就是它。CPU 編的命令記在 CPU 端，執行時用 encoder 自己的
   方法重播；另外每個命令有一筆 64 bytes 的紀錄（`air_to_nir/icb_layout.h`）給著色器改。著色器改過而還沒跑完時用 indirect draw 讀紀錄，跑完就收回 CPU 端。
-  沒做的：compute 命令、著色器設定 pipeline 或 buffer、由 GPU 決定執行範圍、bundle 裡的 `drawIndexedIndirect` 第一次出現的那幾幀。各自會在 log 說一次。
+  其餘的用法見下面「indirect command buffer」一節。
 
 ## 怎麼測、怎麼換
 
@@ -83,16 +83,17 @@ Safari 的 WebGPU 走 NativeMetal 需要三樣東西，都在 fork 裡：
 
 ## 現況（12-26）
 
-兩台都用 NativeMetal 當系統外掛（fork 3993bce、device 1a974c8 的核心），metal2vulkan 留在旁邊的 `M2VTest.bundle`。
+兩台都用 NativeMetal 當系統外掛（fork 433b99f；核心是 device 1a974c8 那次建的），metal2vulkan 留在旁邊的 `M2VTest.bundle`。
 退回去：rig 裡 `./plugin-swap.sh m2v`，再 `./deploy27.sh --keep-plugin 300`。
 
-本機測試：發射器 7xx／830／840 三種都過；Rust 的測試都過。兩台手機上 MetalCheck 49 項：48 過、1 跳過（第 30 項要列寬不是 64 的倍數，這個 GPU 不支援）。
+本機測試：發射器 7xx／830／840 三種都過；Rust 的測試都過。兩台手機上 MetalCheck（device 4d83ccf）52 項：51 過、1 跳過（第 30 項要列寬不是 64 的倍數，這個 GPU 不支援）。
 
 | 測試（離螢幕 fps） | 750 m2v | 750 NativeMetal | 840 m2v | 840 NativeMetal |
 |---|---|---|---|---|
 | Aztec normal | 16.1／14.9 | 86.8／85.5 | 70.6／68.6 | 88–91（CPU 上限 2.9 GHz），66–78（上限 1.0–1.4 GHz） |
 | Manhattan 3.1 | 26.2 | 83.8 | 74.5 | 115.9 |
 | ALU2 | 369.1 | 439.9 | 362.1 | 469.4 |
+| Car Chase（tessellation） | 約 8 | 67.5 | 50–55 | 80.8（CPU 壓到 1.0–1.1 GHz 時 73–79） |
 
 840 的 Aztec、兩台的 Manhattan 與 ALU2 是前一版外掛（ae894a8）量的，之後的改動只有下面的 surface 登記。
 
@@ -102,7 +103,7 @@ Safari 的 WebGPU 走 NativeMetal 需要三樣東西，都在 fork 裡：
 |---|---|---|---|
 | metal2vulkan | 51.5（42） | 57（36） | 27（72） |
 | NativeMetal，修正前（ae894a8） | 47.5（28.5） | 42.5（23.5） | 26.5（56） |
-| NativeMetal，現在（四輪平均） | 51.9（30.6） | 57.7（23.0） | 32.7（46.7） |
+| NativeMetal，現在（六輪平均） | 52.0（29） | 57.9（22） | 32.7（46.6） |
 
 手機的 CPU 上限會自己在 1.0–4.6 GHz 之間變，比較時一定要記平均時脈。GFXBench 的 fps＝score ÷ 64.3 秒；`frame_count` 不是那段的幀數。
 
@@ -118,15 +119,45 @@ surface，所以 backboardd 每幀都同步等。現在外掛把每個命令緩�
 所以 CPU 讀寫 surface 時完全沒等 GPU，兩個外掛都一樣。現在 kext 直接引用 XNU 的變數，`kc_native.py` 遇到核心也有定義的弱變數會報錯。
 MetalCheck 第 49 項專測這件事（在 Apple 的 Mac GPU 上也過）。代價：小行星約慢 6 %（同一次執行交替開關 `droidvm_surface_wait_ms`：14.7 對 15.7 fps）。
 
+### tessellation（12-26，fork 3196338）
+
+Adreno 硬體自己做分割：Metal 的 post-tessellation 頂點函式編成硬體的 domain shader，前面放一段固定的 hull shader 從 factor buffer 讀半浮點係數。
+MetalCheck 第 50 項有 64 種畫法，每個點的位置跟 Apple GPU 對照。GFXBench Car Chase 離螢幕：840 80.8 fps（metal2vulkan 50–55），750 67.5 fps（約 8）。
+拒絕的用法（建 pipeline 時回錯誤）：post-tessellation 函式用 `[[base_instance]]`、每實例步進不是 1、動態 stride；ICB 裡沒有 patch 命令。
+
+### 延伸範圍 10 位元格式（XR10，12-26，fork 2257e88）
+
+六種格式（`BGR10_XR`、`BGRA10_XR`、QuartzCore 用的雙平面那種，各有 sRGB 版）。貼圖在 GPU 上是半浮點；以 IOSurface 為底的另有一份半浮點副本，
+第一個讀它的 command buffer 之前先解碼，畫完在 command buffer 結束、發出事件、呈現或複製之前編碼回去。編碼＝round(x × 510 + 384)，限制在 0–1023。
+MetalCheck 第 51 項的編碼值與取樣結果跟 Apple GPU 對照。Adreno 寫半浮點時是截斷，剛好落在兩個編碼交界的值可能少 1，測試容許差一個編碼。
+天文桌布的 AegirPoster 不再當掉（原因是 `supportsExtendedXR10Formats` 答 NO，QuartzCore 對 CAMetalLayer 丟例外）。
+
+### indirect command buffer 的其餘用法（12-26，fork 433b99f）
+
+- 每個 ICB 的 GPU 端是 64 bytes 標頭加每個命令 64 bytes 的紀錄；行程裡有著色器會設 pipeline 或 buffer 時，再多一塊放這些狀態（`icb_layout.h`）。
+- **只有 GPU 知道內容時，等著色器跑完才編碼**：render pass 先收集起來，送出那個 command buffer 時走到這一段，等 GPU 做完前面的工作，把紀錄收回 CPU 端，
+  編進一個小的 command buffer 接著送。代價是一次等 GPU。CPU 已經知道是什麼命令、只有參數被改的（WebKit 的 render bundle）仍走原本的 indirect draw，不等。
+- 這樣一次補齊：compute 命令、著色器設定 pipeline／buffer／threadgroup memory／barrier、GPU 決定的執行範圍、著色器第一次編的 draw。
+- 還是不支援：ICB 裡的 patch 與 mesh 命令、著色器裡的 `copy_command`；compute 命令的 stage-in 區域會被忽略。
+- 行程第一個用 GPU 範圍的 pass 也要對：pass 一旦開始編碼就不能再等 GPU，所以每建一個 render 用的 ICB，之後 64 個有執行 ICB 的 pass 都先收集、到結尾才編碼；
+  用到 GPU 範圍就延後，沒用到就立刻照原樣編，不等 GPU。之後回到直接編碼，WebKit 的穩定狀態不受影響。
+- 剩一個只差一幀的情況：頂點函式在同一個 render pass 裡編出 CPU 從沒見過的命令、那個 pass 接著就執行它（WebKit bundle 裡的 `drawIndexedIndirect`）。
+  行程裡第一次出現時那個命令不會畫，下一幀起正常。
+
+### guest 的 `logd` 卡死（12-25 在 5567 看到一次，之後兩台共二十多次開機沒再出現）
+
+當時的 stackshot 有使用者堆疊：開機後 433 秒，`com.apple.logd.syslog` 與 `com.apple.logd.eventlog` 兩條佇列同時停在 `logd` 自己的 `dispatch_sync`
+（logd+0x3758，等 firehose 的 IO 排空佇列），之後 15 分鐘沒有任何執行緒在跑那個佇列；`logd` 的其他工作 8 秒前還在動。
+所有要寫 log 的程式排在它後面，新程式就起不來。跟 GPU 外掛無關，也不是 12-24 修的那個 I/O 節流溢位（手機當時才開機半天）。
+剩三種可能：佇列被 suspend、喚醒遺失、排隊了但核心沒給執行緒。rig 的 `logd-state.py` 會把佇列的狀態字與等待者的事件值讀出來，
+下次發生時**先跑它再重開**，就能分辨。
+
 ### 還缺的
 
-- **tessellation**：沒有，GFXBench Car Chase 跑不了（metal2vulkan 可以）。
-- **延伸範圍 10 位元格式（XR10）**：iPadOS 上沒做，`supportsExtendedXR10Formats` 回答 NO，QuartzCore 對要這種格式的 App 丟例外。目前只看到天文桌布的擴充
-  AegirPoster 因此當掉（在 metal2vulkan 下它也當，原因不同）。要做得連 backboardd 取樣那邊一起。
-- **indirect command buffer** 的缺口，見上面 WebGPU 一節。
 - **小行星再快一點**：高時脈時每幀約 40 ms 是兩段接力的 CPU。WebKit 的 WebGPU 執行緒約 25 ms（重播 5000 個 draw、`useResources`、commit 時的 UBO 複製），
   送出執行緒約 14 ms，一半在 `resolve_and_pin_leases`（逐筆走 336 bytes 的資源表，都是 cache miss）。
-- **guest 的 `logd` 卡死**：5567 第一次用 NativeMetal 開機時看到一次，之後沒再出現，原因沒查。
-- **5567 有 2–4 次「fence waits timed out」**：有時限的等待到期，沒有 GPU 當機也沒有看得到的症狀，沒查。
+- **guest 的 `logd` 卡死**：只看過一次，等再發生時用 `logd-state.py` 判斷，見上面。
+- **「fence waits timed out」是誤報**（5567 每次開機 1–4 次）：給 NativeMetal 的轉接層每 100 ms 醒一次再繼續等，每段到期都被算成一次逾時；750 時脈低，
+  偶爾有超過 100 ms 的工作。device 核心已改成只算真正放棄的等待，並記下行程與 fence，下次重建核心時帶進去。
 - **830（5568）**：程式碼都在，等使用者說可以再上。
 - 上游的 ObjC 主機測試在 Mac 上會 SIGBUS，沒改過的上游也一樣。
