@@ -9,6 +9,9 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 ## 已完成
 
+- ✅ **12-26** 5566（840）與 5567（750）的系統圖形外掛換成 NativeMetal，一份外掛兩台共用：750 的 Aztec 15→86 fps，840 的介面一樣順或更順而且少約三分之一 CPU，WebGPU 小行星約快 10 倍（metal2vulkan 留著可退回）
+- ✅ **12-26** IOSurfaceLock 重新會等 GPU（11-14 拆 kext 後失效，device 35b3641）；MetalCheck 第 49 項專測
+- ✅ **12-25** Mac 的 Metal Toolchain 裝好；MetalCheck 第 30 項改成 SKIP（device 6e173ce）
 - ✅ **12-24** Metal App 偶爾載入時卡死，找到並修好（metal2vulkan 0043，fork dba7561，5566 已部署）：別的執行緒讀 `currentAllocatedSize` 等統計時會清空編碼器的佇列，卻沒叫醒正在等空位的編碼執行緒；重現測試從 3 次全卡變成 2,867 個 pass 不卡，也排除了 guest 的鎖 → [細節](todo/metal2vulkan.md#12-24-編碼執行緒等空位時沒人叫醒)
 - ✅ **12-24** iPad 開機後整個凍住修好（device a932c08）：手機開機滿 24.9 到 49.7 天時，XNU 叫醒被節流執行緒的計時器溢位；5566 在第 39 天用新核心開 4 次都正常 → [細節](todo/main-merge-1224.md#開機凍住手機開機時間)
 - ✅ **12-24** Droid-VM 的 host repo 都併入 `droidvm` 主線並推送，5566 上 iPadOS 27、Ubuntu、Windows 11 用同一組驗過；途中修掉主線韌體的一個缺陷：受保護 VM 用 PCI 顯示卡時開不了機（edk2 47ac8dc）→ [細節](todo/main-merge-1224.md)
@@ -245,14 +248,12 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 
 - ⬜ **12-24** iPad 開機後約 5 分鐘 App 打不開：三個 KaleidoscopePoster 各吃 513 MB，記憶體壓力殺掉 lsd，lsd 之後約每 30 秒死一次，自己會好。
   12-22 的舊核心也有。誰在殺 lsd 沒查到。→ [細節](todo/main-merge-1224.md#lsd-反覆重啟)
-- ⬜ **12-25** NativeMetal 一份外掛跑 750／830／840（fork `Droid-VM-UniXNU/NativeMetal`，舊的同名 repo 改名 AdrenoMetal）：840 支援寫好、本機測試全過、
-  iPadOS 27 版編好了，還沒在手機上跑。接著在 5566（840）與 5567（750）實測，並跟 metal2vulkan 比；更快而且畫面對就換過去。5568（830）等使用者說可以。
-  → [細節](todo/native-metal.md)
+- ⬜ **12-26** NativeMetal 後續：830（5568）等使用者說可以再上；沒有 tessellation（Car Chase 跑不了，metal2vulkan 可以）；XR10 格式沒做（天文桌布 AegirPoster 會當）；
+  indirect command buffer 有缺口；guest `logd` 卡死看過一次沒查。→ [細節](todo/native-metal.md#還缺的)
+- ⬜ **12-26** WebGPU 小行星跑約 4 分鐘後 Device lost：WebKit 自己漏記憶體（Mac 用 Apple 驅動也一樣），我們這邊沒有要修的；要不要回報給 WebKit 由使用者決定。
+  → [細節](todo/webgpu-webgl.md)
 - ⬜ **12-23** AegirPoster 桌布在 GPU client 多時 abort（Turnip 0x4149 後端的 BoMap 判定位址超出範圍），推測是同行程兩個 instance 共用靜態狀態
   → [細節](todo/native-adreno-abi.md)
-- ⬜ **12-23** Mac 的 Xcode 27.3 缺 Metal Toolchain，MetalCheck 沒辦法重建，`build-droidvm-all.py` 的 `tools` 步驟因此會失敗（核心、外掛與其他工具可以個別建）；
-  要裝 `xcodebuild -downloadComponent MetalToolchain`
-- ⬜ **12-23** MetalCheck 第 30 項在對齊回答 64 時應改成 SKIP，現在會擋掉 `--benchmark` 與 `--stress-seconds`
 - ⬜ **12-22** 用官方 ISO 在手機上直接裝 Windows（不走 vmpkg）：USB 鍵鼠與 USB 光碟機都有了，官方 virtio-win 的 viostor 在 WinPE 裡載得進去、
   看得到硬碟，不必處理簽章。還沒做的是用官方 ARM64 安裝 ISO 從頭裝一次（手邊沒有這個 ISO），以及安裝程式的 TPM／Secure Boot 檢查
   （LabConfig 或驅動光碟裡放 autounattend.xml）。→ [細節](todo/windows-install.md)

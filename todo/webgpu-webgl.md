@@ -14,6 +14,13 @@ renderBundles（bundle 模式）2.2 fps，同一支手機的 Chrome 59 fps：每
 
 11-08 之後：0038（fork 62d0b11）讓 `gpu_written` 只在還有未完成的寫入時成立，寫完後由 commit 直接錄製，不再擋排程執行緒，2.3 → 2.6 fps；每幀仍重錄 5000 個命令。下一步（重用上一幀的錄製）與每個 draw 的 CPU 成本見 [metal2vulkan.md](metal2vulkan.md#2-icb-每幀重錄renderbundles-26-fpschrome-59-fps)。
 
+12-25：換成 NativeMetal 後 bundle 模式 23–26 fps（m2v 同一天 2.4–2.8），非 bundle 模式約 18–21。瓶頸只剩 CPU 編碼與送出，見 [native-metal.md](native-metal.md#還缺的)。
+12-26 手機把 CPU 壓在平均 1.1（小核）／1.4 GHz（大核）時是 15–16 fps。
+
+**跑幾分鐘後網頁顯示 Device lost：WebKit 自己漏記憶體，不是驅動。** 每個 buffer 有一個「哪些編碼器用過我」的雜湊表，看起來每幀各加一筆、沒有刪掉；
+5000 顆就是 5000 張表一起翻倍，WebKit 的 GPU 程序約 4 分鐘漲過 700 MB，被 iPadOS 以記憶體上限殺掉。同一頁在 Mac（macOS 27.3.1、Apple 的 GPU 驅動）
+上也一樣漏：bundle 模式 10800 幀後 1474 MB，非 bundle 模式 5100 幀後 854 MB。公開原始碼裡完成時應該會清（`CommandEncoder::clearTracking`），為什麼沒清到沒查。
+
 ## 11-07 renderBundles 非 bundle 模式第一幀
 
 renderBundles 非 bundle 模式的第一幀：WebKit 每個 indexed draw 前跑一次 vertex-only 的 index clamp、再下 buffers 範圍的 barrier，metal2vulkan 每次都得切 render pass instance；pass 有 depth attachment，不能走 inline 錄製（render/inline_first.rs 的條件），所以每次切分是一個 secondary command buffer，一幀 5000 次、峰值 467 MB。要再降：讓有 depth 的 pass 也能 inline 錄製後續 instance，或讓這種 vertex 寫入 → indirect 讀取的 barrier 不必切 instance。
