@@ -1,6 +1,6 @@
 # iPadOS on DroidVM（UniXNU guest）：開發進度與交接
 
-更新：2026-12-24。目標：讓 iPadOS 在手機（Snapdragon 8 Gen 3／8 Elite Gen 5、Gunyah）上的 DroidVM 裡能日常使用。
+更新：2026-12-25。目標：讓 iPadOS 在手機（Snapdragon 8 Gen 3／8 Elite Gen 5、Gunyah）上的 DroidVM 裡能日常使用。
 App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A446，iPad17,3／iPad Pro 13" M5，arm64e）**；
 原本的 iPadOS 17.7.11（21H461，iPad7,1）10-29 之後沒有再建置。兩條線、建置樹與機型的盤點見 [todo/builds.md](todo/builds.md)。
 
@@ -12,7 +12,7 @@ App Store 不在範圍內。10-30 起開發與測試都在 **iPadOS 27.0.1（24A
 - ✅ **12-24** Metal App 偶爾載入時卡死，找到並修好（metal2vulkan 0043，fork dba7561，5566 已部署）：別的執行緒讀 `currentAllocatedSize` 等統計時會清空編碼器的佇列，卻沒叫醒正在等空位的編碼執行緒；重現測試從 3 次全卡變成 2,867 個 pass 不卡，也排除了 guest 的鎖 → [細節](todo/metal2vulkan.md#12-24-編碼執行緒等空位時沒人叫醒)
 - ✅ **12-24** iPad 開機後整個凍住修好（device a932c08）：手機開機滿 24.9 到 49.7 天時，XNU 叫醒被節流執行緒的計時器溢位；5566 在第 39 天用新核心開 4 次都正常 → [細節](todo/main-merge-1224.md#開機凍住手機開機時間)
 - ✅ **12-24** Droid-VM 的 host repo 都併入 `droidvm` 主線並推送，5566 上 iPadOS 27、Ubuntu、Windows 11 用同一組驗過；途中修掉主線韌體的一個缺陷：受保護 VM 用 PCI 顯示卡時開不了機（edk2 47ac8dc）→ [細節](todo/main-merge-1224.md)
-- ✅ **12-24** USB 鍵盤滑鼠與 USB 光碟機移植到 App 主線的 C++ daemon、webui 與 App（三個本地分支 `wip/usb-input-cdrom`，測試全過，還沒送 PR）→ [細節](todo/main-merge-1224.md#usb-功能移植到主線)
+- ✅ **12-25** USB 鍵盤滑鼠、USB 光碟機與受保護 VM 的韌體修正送 PR 到 Droid-VM 主線（crosvm#38、DroidVM-Daemon#11、DroidVM-WebUI#2、DroidVM#148、edk2-gunyah#16）；crosvm 與 edk2 又併了一次主線，5566 上三種 guest 都驗過 → [細節](todo/main-merge-1224.md#usb-功能移植到主線)
 - ✅ **12-24** App：停 VM 時 daemon 偶爾整個中止，修好了（同一個序列埠描述子被關兩次；App 31f67d29，已推，還沒裝到手機）
 - ✅ **12-23** VM 核心接受上游 NativeMetal 用的 NativeAdreno 介面（開啟類型 0x4147），翻成現有 msm 命令走 drm2kgsl，host 不改（device 6853897、fork 15fda40、NativeAdreno 09957ab）：5566 上用我們的 Turnip 驗過，MetalCheck 與預設路徑同為 41/42，整個系統走它開機、操作 8 分鐘零拒絕；真正的 NativeMetal 還沒跑 → [細節](todo/native-adreno-abi.md)
 - ✅ **12-23** Apple guest 的 11 個 repo 從 Droid-VM 轉到新組織 **Droid-VM-UniXNU**：UniXNU、UniXNU-droidvm、macOS-DroidVM、DarwinBoot、ArmCpu、NativeMetal、NativeAdreno、NativeMobileDisplay、ownervisor、applebox、gfxbench（舊網址會轉址；不要在 Droid-VM 再建同名 repo，會蓋掉轉址）。crosvm、edk2-gunyah、App、meta 等共用的留在 Droid-VM（fork 8c2b092、device 12b9377 改用新網址）

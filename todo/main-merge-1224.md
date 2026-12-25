@@ -9,6 +9,9 @@
 |---|---|
 | virglrenderer 9dfeacc0、Virtualization 62bda328c、gunyah_host_mod 54c0cc0、mesa 176effd8700、guest-additions 4a9faa2 | 已併、已推 |
 | crosvm ecd68666d、edk2-gunyah f5e93c7 ＋ 47ac8dc | 已併、已推 |
+| 12-25 再併一次：crosvm 834d5b7e5（主線多 9 個 commit）、edk2-gunyah 6b43d70 | 已併、已推，5566 已換上 |
+
+12-25 那組在 5566 上驗過：iPadOS 27 開機、MetalCheck 只有已知的第 30 項沒過；Ubuntu（受保護）USB 鍵盤、滑鼠、光碟整片雜湊正確；Windows 11 到桌面並正常關機。
 
 5566 上用同一組合併版驗過：
 
@@ -26,7 +29,11 @@
 PciHostBridgeDxe 要加同一段位址時衝突而斷言失敗，結果一個 PCI 裝置都沒有，停在「No bootable option or device was found」。
 偽非保護 VM（Windows、iPadOS）由 shim 寫 `/memory`，不受影響。
 
-修正 edk2 47ac8dc：從韌體所在的 RAM 區塊切掉這段，複製 `/memory` 時也不留。這是主線本身的問題，值得送回主線。
+修正 edk2 47ac8dc：從韌體所在的 RAM 區塊切掉這段，複製 `/memory` 時也不留。PR：Droid-VM/edk2-gunyah#16。
+
+12-25 發現主線的新 crosvm 把它蓋掉了：de5f04356 起只有 `VmImage::Bios`（`--bios`）才配這塊記憶體，而 DroidVM（App 與新 daemon 都是）
+把韌體當核心映像傳，所以 App 開的 UEFI VM 現在全部沒有 BAR4 開機畫面，Windows 也是。受保護 VM 因此不用修正也開得了機（5566 實測，
+guest 裡沒有 BAR4）。這看起來不是主線的本意，已寫在 PR 裡；條件一改對，這個修正就又需要了。
 
 - 新的 crosvm 一定要配同時期的韌體：舊韌體會把第二個 64 位元 PCI 視窗當成唯一一個，一樣找不到裝置。App 兩個一起更新。
 - 韌體一定要用 `-DPCI_CAM_MODE=FALSE` 編（`3_build_edk2.sh` 就是），直接跑 `build.sh` 編出來的一樣開不了機。
@@ -51,11 +58,18 @@ lsd 重啟後約每 30 秒在存完資料庫時死掉，直到自己好。12-22 
 
 ## USB 功能移植到主線
 
-主線的 daemon 已改寫成 C++（DroidVM-Daemon）、介面多了 webui，我們 12-22／12-23 的兩個功能重做了一份，都在本地分支 `wip/usb-input-cdrom`：
+主線的 daemon 已改寫成 C++（DroidVM-Daemon）、介面多了 webui，我們 12-22／12-23 的兩個功能重做了一份。
+使用者 12-25 同意後送出，分支都是 `feat/usb-input-cdrom`：
 
-- App：worktree `DroidVM-master`，兩個 commit（從 d4e1a362 分出），gitlink 還沒更新。
-- daemon d52db00：`USB_CDROM` 匯流排、xHCI 的 USB 鍵鼠；crosvm 太舊不支援時退回 VirtIO CDROM 並警告；QEMU 用 usb-storage。
-- webui c02f874。
+| PR | 內容 |
+|---|---|
+| Droid-VM/crosvm#38 | 4 個 commit，疊在 288ca0701 上，結尾的樹與 `wip/hackintosh` 834d5b7e5 相同 |
+| Droid-VM/DroidVM-Daemon#11 | `USB_CDROM` 匯流排、xHCI 的 USB 鍵鼠；crosvm 沒有這些選項時退回 VirtIO 並警告，所以可以先併 |
+| Droid-VM/DroidVM-WebUI#2 | 編輯器的兩個選項 |
+| Droid-VM/DroidVM#148 | App 的兩個 commit，不動 gitlink；要等前三個併入後再更新 pin 與 prebuilts |
+| Droid-VM/edk2-gunyah#16 | 上面的韌體修正 |
 
-測試：App 24 項、webui 347 項、daemon 的 vm_config 與 vm_inventory 在手機上跑，全過。
-crosvm 要送的是 c0d5acce2、ac326faa2、8aef8d98c、bedb970d0。送 PR 前要先問使用者。
+- 測試：webui 350 項、daemon 的 vm_config 與 vm_inventory（手機上跑）、crosvm 在 5566 實機。新 daemon 還沒實際開過帶這兩個選項的 VM。
+- 主線自己的問題：App d4e1a362 配 webui 主線 e70e7d3 編不過（`contract:check`：webui 的型別比 App 的 `contracts/webui/openapi.json` 新），
+  沒有我們的改動也一樣。更新 webui 的 pin 時要一起更新那個檔。
+- 編 App 主線時 webui 用它釘住的 7b90289。
