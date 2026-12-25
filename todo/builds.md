@@ -44,11 +44,10 @@
 | 目錄 | 用途 | 規則 |
 |---|---|---|
 | `ipados27/` | **27 的正式樹**（11-13 從 GitHub clone）。`UniXNU/` 加 `UniXNU-droidvm/`，release 在 `UniXNU/out/droidvm/ipados-27.0.1-24A446/droidvm_ipados27/release/` | 內容只靠 `git pull`／`git submodule update` 改變。建置腳本遇到有本機修改的 checkout 會拒絕 |
-| `ipados27-dev/` | 實驗用的樹（同樣的 clone） | 可以 scp、改檔，建置加 `--allow-dirty`；它的 release 會標成不乾淨，部署腳本預設不收 |
+| `gpumerge/` | **現在實際在用的樹**（11-16 起）：iPadOS 27 與 macOS 27 都在這裡建，5566、5567 最新的 release 也在這裡 | 同上，`build-droidvm-all.py`；IPSW 用它自己的 `out/ipsw/` |
 | `generations/24A446-2EE158B3/` | 現有 27 VM 用的那份 Data seed（volume UUID 2EE158B3…）、它的紀錄、Data 裡現有程式的信任紀錄（`trust/*.json`） | 現有 VM 的每次建置都讀它。在 guest 裡另外裝了 App，要把它的信任紀錄放進 `trust/` |
-| `fresh27/` | 11-13 以前的 27 手動建置樹（50 GB） | 退役：不再建置。已核對內容與 git 一致（第 4 節）。刪除要使用者同意 |
+| （已刪）`fresh27/`、`fresh2/`、`fresh3/`、`fresh4/`、`ipados27-dev/` | 舊的 27 手動樹、17 的三次試跑、實驗樹 | 12-25 使用者同意後刪除；沒進 git 的修改備份在本機 `UniXNU/mac-trees-backup-20261225/` |
 | `fresh/`、`orgrepos/`、`audio/` | 17 的樹（最後建置 10-29）、21H461 的 IPSW 快取 | 不動 |
-| `fresh2/`、`fresh3/`、`fresh4/` | 10-29 驗證 17「從零建置」的三次試跑（86 GB，乾淨、已推送） | 刪除要使用者同意 |
 
 ### rig 與手機
 
@@ -200,8 +199,10 @@ iPad 之內的兩個小選項，都還沒驗：
 
 ### 5.4 清理（刪東西，要使用者點頭）
 
-- Mac：`fresh27/`（50 GB，已退役，內容與 git 核對過）、`fresh2/`、`fresh3/`、`fresh4/`（86 GB，乾淨、已推送）。
-  `audio/` 有未提交的檔案，先確認。
+- Mac：12-25 刪了 `fresh27/`、`fresh2/`、`fresh3/`、`fresh4/`、`ipados27-dev/`（檔案大多是 APFS 複本，`du` 的數字比實際釋放的大很多）。
+  還沒刪、等使用者決定：17 的全部樹（`fresh/`、`orgrepos/`、`audio/`、`droidvm-images/`、`UniXNU-droidvm/`，約 78 GB；`audio/` 連到 `orgrepos/`，
+  要刪就一起刪，GFXBench 的原始碼與建置在 `orgrepos/`）、`vmpkg/`（22 GB，11-21 做的，沒有開機凍結修正）、`/Volumes/DATA/scratch`（24 GB，`dsc24A446` 要留）。
+  `audio/` 有未提交的檔案，刪之前先備份。
 - 手機 5566：17 的 VM 目錄（27 的韌體檔在裡面，不能整個刪）、27 目錄裡 11-02 的舊 Data 備份與兩個舊開機碟、
   11-13 測試用新 VM 的目錄 `DroidVM/UniXNU27fresh`（3.4 GB；VM 已從 daemon 移除）。
 - 本機：舊 rig 與舊 clone 先不動（`UniXNU-droidvm-audio` 有未提交、未追蹤的檔案，不是這個工作階段的）。
