@@ -90,7 +90,7 @@ Safari 的 WebGPU 走 NativeMetal 需要三樣東西，都在 fork 裡：
 
 | 測試（離螢幕 fps） | 750 m2v | 750 NativeMetal | 840 m2v | 840 NativeMetal |
 |---|---|---|---|---|
-| Aztec normal | 16.1／14.9 | 86.8／85.5 | 70.6／68.6 | 88–91（CPU 上限 2.9 GHz），66–78（上限 1.0–1.4 GHz） |
+| Aztec normal | 16.1／14.9 | 86.8／85.5 | 70.6／68.6 | 88–92，手機變熱、CPU 壓到 1.0–1.4 GHz 時最低 66 |
 | Manhattan 3.1 | 26.2 | 83.8 | 74.5 | 115.9 |
 | ALU2 | 369.1 | 439.9 | 362.1 | 469.4 |
 | Car Chase（tessellation） | 約 8 | 67.5 | 50–55 | 80.8（CPU 壓到 1.0–1.1 GHz 時 73–79） |
@@ -157,7 +157,7 @@ MetalCheck 第 51 項的編碼值與取樣結果跟 Apple GPU 對照。Adreno �
 - **小行星再快一點**：高時脈時每幀約 40 ms 是兩段接力的 CPU。WebKit 的 WebGPU 執行緒約 25 ms（重播 5000 個 draw、`useResources`、commit 時的 UBO 複製），
   送出執行緒約 14 ms，一半在 `resolve_and_pin_leases`（逐筆走 336 bytes 的資源表，都是 cache miss）。
 - **guest 的 `logd` 卡死**：只看過一次，等再發生時用 `logd-state.py` 判斷，見上面。
-- **「fence waits timed out」是誤報**（5567 每次開機 1–4 次）：給 NativeMetal 的轉接層每 100 ms 醒一次再繼續等，每段到期都被算成一次逾時；750 時脈低，
-  偶爾有超過 100 ms 的工作。device 核心已改成只算真正放棄的等待，並記下行程與 fence，下次重建核心時帶進去。
+- **「fence waits timed out」是誤報**（5567 每次開機 1–5 次；兩台跑 GFXBench 離螢幕時每十幾秒漲約 30）：給 NativeMetal 的轉接層每 100 ms 醒一次再繼續等，
+  每段到期都被算成一次逾時。GPU 滿載、幀在排隊時單筆等超過 100 ms 很正常，KGSL 那邊沒有任何當機紀錄。device 核心已改成只算真正放棄的等待，並記下行程與 fence，下次重建核心時帶進去。
 - **830（5568）**：程式碼都在，等使用者說可以再上。
 - 上游的 ObjC 主機測試在 Mac 上會 SIGBUS，沒改過的上游也一樣。
